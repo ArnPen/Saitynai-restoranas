@@ -1,0 +1,21 @@
+.register-form {
+  max-width: 420px;
+  margin: var(--s4) auto;
+}
+
+.register-terms-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .register-form {
+    margin: var(--s2) auto;
+  }
+}

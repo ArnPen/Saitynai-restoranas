@@ -1,0 +1,43 @@
+.category-editor {
+  margin-bottom: 1rem;
+}
+
+.category-editor-head h3 {
+  margin: 0;
+  margin-right: auto;
+}
+
+.category-editor-rename {
+  margin-right: auto;
+}
+
+.category-editor-rename input {
+  font: inherit;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.category-editor-foods {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0;
+}
+
+.category-editor-foods li {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.category-editor-thumb {
+  width: 56px;
+  height: 42px;
+  object-fit: cover;
+  border-radius: 6px;
+  font-size: 0.6rem;
+}
+
+.category-editor-name {
+  flex: 1;
+  font-weight: 600;
+}

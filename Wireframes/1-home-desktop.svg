@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 720" font-family="Arial, sans-serif" font-size="14">
+  <title>Wireframe 1 - Home page (desktop)</title>
+  <rect width="1000" height="720" fill="#fff" stroke="#333" stroke-width="2"/>
+  <!-- Header -->
+  <rect x="0" y="0" width="1000" height="64" fill="#eee" stroke="#333"/>
+  <circle cx="40" cy="32" r="12" fill="#bbb"/><text x="62" y="37" font-weight="bold" font-size="18">Restaurants</text>
+  <text x="260" y="37">Home</text><text x="330" y="37">My restaurants</text><text x="450" y="37">Admin</text>
+  <rect x="780" y="18" width="90" height="28" rx="14" fill="#fff" stroke="#333"/><text x="800" y="37">Log in</text>
+  <rect x="885" y="18" width="95" height="28" rx="14" fill="#ccc" stroke="#333"/><text x="900" y="37">Sign up</text>
+  <!-- Hero -->
+  <rect x="20" y="84" width="960" height="110" fill="#f4f4f4" stroke="#333"/>
+  <text x="40" y="130" font-size="26" font-weight="bold">Find your next favourite dish</text>
+  <text x="40" y="162" fill="#555">Browse restaurants, explore their menus and read reviews.</text>
+  <!-- Filters -->
+  <text x="20" y="226" font-weight="bold">Search</text>
+  <rect x="20" y="234" width="700" height="36" rx="6" fill="#fff" stroke="#333"/><text x="56" y="257" fill="#888">Name or address</text>
+  <circle cx="38" cy="252" r="7" fill="none" stroke="#333"/>
+  <text x="740" y="226" font-weight="bold">Sort by</text>
+  <rect x="740" y="234" width="240" height="36" rx="6" fill="#fff" stroke="#333"/><text x="756" y="257">Name (A-Z)</text><path d="M955 250 l8 8 l8 -8" fill="none" stroke="#333"/>
+  <!-- Cards -->
+  <g>
+    <rect x="20" y="300" width="300" height="250" fill="#fff" stroke="#333"/><rect x="20" y="300" width="300" height="180" fill="#ddd"/>
+    <line x1="20" y1="300" x2="320" y2="480" stroke="#bbb"/><line x1="320" y1="300" x2="20" y2="480" stroke="#bbb"/>
+    <text x="36" y="518" font-weight="bold" font-size="16">Restaurant name</text>
+  </g>
+  <g>
+    <rect x="350" y="300" width="300" height="250" fill="#fff" stroke="#333"/><rect x="350" y="300" width="300" height="180" fill="#ddd"/>
+    <line x1="350" y1="300" x2="650" y2="480" stroke="#bbb"/><line x1="650" y1="300" x2="350" y2="480" stroke="#bbb"/>
+    <text x="366" y="518" font-weight="bold" font-size="16">Restaurant name</text>
+  </g>
+  <g>
+    <rect x="680" y="300" width="300" height="250" fill="#fff" stroke="#333"/><rect x="680" y="300" width="300" height="180" fill="#ddd"/>
+    <line x1="680" y1="300" x2="980" y2="480" stroke="#bbb"/><line x1="980" y1="300" x2="680" y2="480" stroke="#bbb"/>
+    <text x="696" y="518" font-weight="bold" font-size="16">Restaurant name</text>
+  </g>
+  <!-- Footer -->
+  <rect x="0" y="600" width="1000" height="120" fill="#555"/>
+  <text x="20" y="632" fill="#fff" font-weight="bold">RESTAURANTS</text><text x="20" y="656" fill="#ddd">Short description</text>
+  <text x="520" y="632" fill="#fff" font-weight="bold">EXPLORE</text><text x="520" y="656" fill="#ddd">All restaurants / Log in</text>
+  <text x="760" y="632" fill="#fff" font-weight="bold">CONTACT</text><text x="760" y="656" fill="#ddd">email, address</text>
+  <line x1="20" y1="682" x2="980" y2="682" stroke="#999"/><text x="20" y="705" fill="#ddd">&#169; Restaurants</text>
+  <rect x="860" y="689" width="120" height="22" fill="none" stroke="#ddd"/><text x="878" y="705" fill="#ddd" font-size="12">Back to top</text>
+</svg>

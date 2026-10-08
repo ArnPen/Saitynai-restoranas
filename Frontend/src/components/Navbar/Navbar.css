@@ -1,0 +1,149 @@
+/* Header: light, compact, pill buttons, underline-on-hover links */
+.navbar {
+  background: var(--surface);
+  border-bottom: 3px solid var(--primary);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.navbar-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 var(--s2);
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.navbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-heading);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.navbar-menu {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: var(--s3);
+}
+
+.navbar-links {
+  display: flex;
+  gap: var(--s3);
+  flex: 1;
+}
+
+.navbar-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0;
+  color: var(--muted);
+  font-weight: 600;
+  background: linear-gradient(var(--primary), var(--primary)) no-repeat left
+    bottom / 0 2px;
+  transition:
+    color 0.2s,
+    background-size 0.25s;
+}
+
+.navbar-links a:hover,
+.navbar-links a.active {
+  color: var(--text);
+  background-size: 100% 2px;
+}
+
+.navbar-auth {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+
+.navbar-user {
+  font-weight: 700;
+}
+
+.navbar-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 1rem;
+  border-radius: 999px;
+  border: 2px solid var(--primary);
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.navbar-pill:hover,
+.navbar-pill-fill {
+  background: var(--primary);
+  color: #fff;
+}
+
+.navbar-pill-fill:hover {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+}
+
+.navbar-toggle {
+  display: none;
+  margin-left: auto;
+  background: none;
+  border: none;
+  padding: 0.25rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .navbar-inner {
+    flex-wrap: wrap;
+    gap: 0;
+  }
+
+  .navbar-toggle {
+    display: block;
+  }
+
+  .navbar-menu {
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s2);
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition:
+      max-height 0.3s ease,
+      opacity 0.3s ease,
+      padding 0.3s ease;
+  }
+
+  .navbar-menu.open {
+    max-height: 400px;
+    opacity: 1;
+    padding-bottom: var(--s2);
+  }
+
+  .navbar-links {
+    flex-direction: column;
+    gap: var(--s1);
+  }
+
+  .navbar-auth {
+    flex-wrap: wrap;
+  }
+}

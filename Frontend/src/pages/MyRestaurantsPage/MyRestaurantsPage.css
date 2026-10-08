@@ -1,0 +1,14 @@
+.my-grid {
+  margin-bottom: 2rem;
+}
+
+.my-restaurant {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.my-restaurant > a:first-child {
+  width: 100%;
+}

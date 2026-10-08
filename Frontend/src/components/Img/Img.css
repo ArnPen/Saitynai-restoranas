@@ -1,0 +1,8 @@
+.img-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #efe7dc;
+  color: var(--muted);
+  font-size: 0.9rem;
+}

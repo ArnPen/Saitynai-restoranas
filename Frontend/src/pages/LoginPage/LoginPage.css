@@ -1,0 +1,10 @@
+.auth-form {
+  max-width: 420px;
+  margin: var(--s4) auto;
+}
+
+@media (max-width: 768px) {
+  .auth-form {
+    margin: var(--s2) auto;
+  }
+}

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800" font-family="Arial, sans-serif" font-size="14">
+  <title>Wireframe 2 - Restaurant menu page (desktop)</title>
+  <rect width="1000" height="800" fill="#fff" stroke="#333" stroke-width="2"/>
+  <rect x="0" y="0" width="1000" height="64" fill="#eee" stroke="#333"/>
+  <circle cx="40" cy="32" r="12" fill="#bbb"/><text x="62" y="37" font-weight="bold" font-size="18">Restaurants</text>
+  <text x="260" y="37">Home</text><text x="330" y="37">My restaurants</text>
+  <rect x="860" y="18" width="120" height="28" rx="14" fill="#fff" stroke="#333"/><text x="885" y="37">Log out</text>
+  <!-- Back link + header -->
+  <text x="20" y="92">&#8592; All restaurants</text>
+  <rect x="20" y="108" width="340" height="220" fill="#ddd" stroke="#333"/>
+  <line x1="20" y1="108" x2="360" y2="328" stroke="#bbb"/><line x1="360" y1="108" x2="20" y2="328" stroke="#bbb"/>
+  <text x="390" y="140" font-size="28" font-weight="bold">Restaurant name</text>
+  <rect x="390" y="156" width="130" height="18" fill="#eee" stroke="#999"/><text x="398" y="170" font-size="11">Pending approval</text>
+  <rect x="390" y="190" width="520" height="12" fill="#ddd"/><rect x="390" y="212" width="440" height="12" fill="#ddd"/>
+  <text x="390" y="254" fill="#555">&#9679; Address</text>
+  <rect x="390" y="274" width="170" height="30" rx="6" fill="#fff" stroke="#333"/><text x="406" y="294">Manage restaurant</text>
+  <!-- Menu header + filters -->
+  <text x="20" y="372" font-size="22" font-weight="bold">Menu</text>
+  <rect x="540" y="344" width="440" height="50" fill="#f4f4f4" stroke="#333"/>
+  <text x="556" y="364" font-size="12">Max price: 12 &#8364;</text><line x1="556" y1="378" x2="720" y2="378" stroke="#333" stroke-width="3"/><circle cx="700" cy="378" r="7" fill="#333"/>
+  <rect x="780" y="362" width="14" height="14" fill="#fff" stroke="#333"/><text x="802" y="374" font-size="12">Only rated dishes</text>
+  <!-- Category -->
+  <text x="20" y="430" font-size="18" font-weight="bold">Category name</text>
+  <g>
+    <rect x="20" y="446" width="225" height="250" fill="#fff" stroke="#333"/><rect x="20" y="446" width="225" height="140" fill="#ddd"/>
+    <line x1="20" y1="446" x2="245" y2="586" stroke="#bbb"/><line x1="245" y1="446" x2="20" y2="586" stroke="#bbb"/>
+    <text x="34" y="612" font-weight="bold">Food name</text><text x="34" y="636" fill="#444">8.50 &#8364;</text><text x="34" y="662">&#9733;&#9733;&#9733;&#9733;&#9734; 4.0/5 (2)</text>
+  </g>
+  <g>
+    <rect x="262" y="446" width="225" height="250" fill="#fff" stroke="#333"/><rect x="262" y="446" width="225" height="140" fill="#ddd"/>
+    <line x1="262" y1="446" x2="487" y2="586" stroke="#bbb"/><line x1="487" y1="446" x2="262" y2="586" stroke="#bbb"/>
+    <text x="276" y="612" font-weight="bold">Food name</text><text x="276" y="636" fill="#444">10.00 &#8364;</text><text x="276" y="662">&#9734;&#9734;&#9734;&#9734;&#9734; 0.0/5 (0)</text>
+  </g>
+  <g>
+    <rect x="504" y="446" width="225" height="250" fill="#fff" stroke="#333"/><rect x="504" y="446" width="225" height="140" fill="#ddd"/>
+    <line x1="504" y1="446" x2="729" y2="586" stroke="#bbb"/><line x1="729" y1="446" x2="504" y2="586" stroke="#bbb"/>
+    <text x="518" y="612" font-weight="bold">Food name</text><text x="518" y="636" fill="#444">11.50 &#8364;</text><text x="518" y="662">&#9733;&#9733;&#9733;&#9733;&#9733; 5.0/5 (1)</text>
+  </g>
+  <g>
+    <rect x="746" y="446" width="234" height="250" fill="#fff" stroke="#333"/><rect x="746" y="446" width="234" height="140" fill="#ddd"/>
+    <line x1="746" y1="446" x2="980" y2="586" stroke="#bbb"/><line x1="980" y1="446" x2="746" y2="586" stroke="#bbb"/>
+    <text x="760" y="612" font-weight="bold">Food name</text><text x="760" y="636" fill="#444">5.50 &#8364;</text><text x="760" y="662">&#9733;&#9733;&#9733;&#9733;&#9734; 4.5/5 (3)</text>
+  </g>
+  <rect x="0" y="730" width="1000" height="70" fill="#555"/><text x="20" y="770" fill="#ddd">Footer (as on every page)</text>
+</svg>

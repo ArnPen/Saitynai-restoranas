@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 780" font-family="Arial, sans-serif" font-size="14">
+  <title>Wireframe 3 - Food detail page with reviews (desktop)</title>
+  <rect width="1000" height="780" fill="#fff" stroke="#333" stroke-width="2"/>
+  <rect x="0" y="0" width="1000" height="64" fill="#eee" stroke="#333"/>
+  <circle cx="40" cy="32" r="12" fill="#bbb"/><text x="62" y="37" font-weight="bold" font-size="18">Restaurants</text>
+  <rect x="860" y="18" width="120" height="28" rx="14" fill="#fff" stroke="#333"/><text x="885" y="37">Log out</text>
+  <text x="20" y="92">&#8592; Back to menu</text>
+  <rect x="20" y="108" width="400" height="280" fill="#ddd" stroke="#333"/>
+  <line x1="20" y1="108" x2="420" y2="388" stroke="#bbb"/><line x1="420" y1="108" x2="20" y2="388" stroke="#bbb"/>
+  <text x="450" y="146" font-size="30" font-weight="bold">Food name</text>
+  <text x="450" y="184" font-size="22" fill="#444">8.50 &#8364;</text>
+  <text x="450" y="216">&#9733;&#9733;&#9733;&#9733;&#9734; 4.0/5 (2)</text>
+  <rect x="450" y="240" width="500" height="12" fill="#ddd"/><rect x="450" y="262" width="460" height="12" fill="#ddd"/><rect x="450" y="284" width="380" height="12" fill="#ddd"/>
+  <text x="20" y="430" font-size="22" font-weight="bold">Reviews</text>
+  <!-- Review form (registered users only) -->
+  <rect x="20" y="446" width="960" height="170" fill="#f4f4f4" stroke="#333" stroke-dasharray="6 4"/>
+  <text x="36" y="474" font-weight="bold" font-size="16">Write a review (registered users only)</text>
+  <text x="36" y="508" font-size="26">&#9734;&#9734;&#9734;&#9734;&#9734;</text>
+  <rect x="36" y="520" width="700" height="50" fill="#fff" stroke="#333"/><text x="48" y="542" fill="#888">Comment</text>
+  <rect x="760" y="530" width="200" height="34" rx="6" fill="#ccc" stroke="#333"/><text x="800" y="552">Submit review</text>
+  <text x="36" y="600" fill="#555" font-size="12">Guests see: "Log in to write a review."</text>
+  <!-- Reviews -->
+  <rect x="20" y="632" width="960" height="60" fill="#fff" stroke="#333"/>
+  <text x="36" y="656" font-weight="bold">username</text><text x="140" y="656">&#9733;&#9733;&#9733;&#9733;&#9733;</text><text x="260" y="656" fill="#888">date</text>
+  <rect x="880" y="642" width="86" height="24" fill="#ddd" stroke="#333"/><text x="896" y="659" font-size="12">Delete</text>
+  <rect x="36" y="672" width="500" height="10" fill="#ddd"/>
+  <rect x="20" y="702" width="960" height="60" fill="#fff" stroke="#333"/>
+  <text x="36" y="726" font-weight="bold">username</text><text x="140" y="726">&#9733;&#9733;&#9733;&#9733;&#9734;</text>
+  <rect x="36" y="742" width="420" height="10" fill="#ddd"/>
+</svg>
