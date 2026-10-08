@@ -15,12 +15,9 @@ public record LoginRequest
     [Required] public string Password { get; init; } = "";
 }
 
-public record RefreshRequest
-{
-    [Required] public string RefreshToken { get; init; } = "";
-}
-
 public record AuthResponse(string AccessToken, string RefreshToken, DateTime AccessTokenExpiresAt, UserDto User);
+
+public record CsrfTokenResponse(string RequestToken);
 
 public record UserDto(int Id, string Username, string Email, string Role, DateTime CreatedAt);
 

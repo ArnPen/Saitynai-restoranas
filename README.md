@@ -37,17 +37,23 @@ Requirements: .NET 10 SDK and PostgreSQL.
 - OpenAPI JSON: <http://localhost:5298/swagger/v1/swagger.json>
 - ASP.NET Core OpenAPI JSON: <http://localhost:5298/openapi/v1.json>
 
-OpenAPI lists all 34 controller operations, request/response schemas and documented success/error codes. Responses use JSON (`application/json`); model validation errors use `application/problem+json`.
+OpenAPI lists all 35 controller operations, request/response schemas and documented success/error codes. Responses use JSON (`application/json`); model validation errors use `application/problem+json`.
 
-- Resource create operations return `201 Created` with a `Location` header; account registration returns `201 Created` with its token response.
+- Resource create operations return `201 Created` with a `Location` header; account registration returns `201 Created` with the created user profile and sets authentication cookies.
 - Successful updates and reads return `200 OK`.
 - Deletes and logout return `204 No Content`.
 - Invalid model payloads return `400 Bad Request`; missing or inaccessible resources return `404 Not Found`.
 - Authentication/authorization failures return `401` / `403`; duplicate resources return `409 Conflict`.
 
+## Browser authentication
+
+Login, registration and refresh set the short-lived access JWT and rotating refresh token as `HttpOnly`, `SameSite=Strict` cookies; neither token is returned in JSON or stored in browser `localStorage`. The API reads the access JWT cookie for authorization and retains bearer-header support for non-browser clients.
+
+For CSRF protection, cookie-authenticated clients fetch `GET /api/auth/csrf` and send its `requestToken` in the `X-CSRF-TOKEN` header on every `POST`, `PUT`, `PATCH` and `DELETE` request. The API validates that request token together with its separate `HttpOnly` antiforgery cookie. The frontend automatically handles the token, includes cookies with API requests, and stores only the user profile in local storage. API clients authenticating with an explicit `Authorization: Bearer` header can omit the CSRF token. Cookies use `Secure` outside Development.
+
 ## Fast API demonstration
 
-Import [`Postman/RestaurantApi.postman_collection.json`](./Postman/RestaurantApi.postman_collection.json) into Postman and run the collection sequentially. It exercises all 34 API operations and checks response status and JSON media types, plus invalid-payload (`400`) and missing-resource (`404`) cases. It creates uniquely named demo resources and removes them at the end.
+Import [`Postman/RestaurantApi.postman_collection.json`](./Postman/RestaurantApi.postman_collection.json) into Postman and run the collection sequentially with its cookie jar enabled. It fetches CSRF tokens, exercises all 35 API operations using authentication cookies, and checks response status and JSON media types, plus invalid-payload (`400`) and missing-resource (`404`) cases. It creates uniquely named demo resources and removes them at the end.
 
 Set the collection variables `baseUrl`, `adminEmail` and `adminPassword` if your local values differ. For the two image-upload requests, select [`Postman/demo.png`](./Postman/demo.png) as the `file` form-data source if Postman did not retain the file path after import. Run the collection against the sample database and its seeded admin account.
 

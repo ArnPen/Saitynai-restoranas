@@ -21,7 +21,7 @@ export function AuthProvider({ children }) {
 
   const start = useCallback((data) => {
     session.set(data);
-    setUser(data.user);
+    setUser(data);
   }, []);
 
   const login = useCallback(
@@ -34,10 +34,12 @@ export function AuthProvider({ children }) {
   );
 
   const logout = useCallback(async () => {
-    const refreshToken = session.get()?.refreshToken;
-    session.clear();
-    setUser(null);
-    if (refreshToken) await api.logout(refreshToken).catch(() => {});
+    try {
+      await api.logout();
+    } finally {
+      session.clear();
+      setUser(null);
+    }
   }, []);
 
   const value = useMemo(

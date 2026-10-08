@@ -7,6 +7,7 @@ using RestaurantApi.Data;
 using RestaurantApi.Middleware;
 using RestaurantApi.Repositories;
 using RestaurantApi.Services;
+using RestaurantApi.Swagger;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,10 +29,28 @@ builder.Services.AddSwaggerGen(options =>
         In = ParameterLocation.Header,
         Description = "Enter a JWT token as: Bearer {token}"
     });
-    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    options.AddSecurityDefinition("AccessCookie", new OpenApiSecurityScheme
     {
-        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+        Name = AuthCookieNames.AccessToken,
+        Type = SecuritySchemeType.ApiKey,
+        In = ParameterLocation.Cookie,
+        Description = "JWT access token set by the login endpoint."
     });
+    options.AddSecurityDefinition("CsrfCookie", new OpenApiSecurityScheme
+    {
+        Name = "restaurant_csrf",
+        Type = SecuritySchemeType.ApiKey,
+        In = ParameterLocation.Cookie,
+        Description = "Antiforgery cookie obtained from GET /api/auth/csrf."
+    });
+    options.AddSecurityDefinition("CsrfHeader", new OpenApiSecurityScheme
+    {
+        Name = "X-CSRF-TOKEN",
+        Type = SecuritySchemeType.ApiKey,
+        In = ParameterLocation.Header,
+        Description = "Request token returned by GET /api/auth/csrf."
+    });
+    options.DocumentFilter<AuthSecurityDocumentFilter>();
 });
 
 builder.Services.AddDbContext<AppDbContext>(o =>
@@ -45,6 +64,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(o =>
     {
         o.MapInboundClaims = false;
+        o.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                if (context.Request.Headers.Authorization.ToString()
+                    .StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+                    return Task.CompletedTask;
+
+                if (context.Request.Cookies.TryGetValue(AuthCookieNames.AccessToken, out var token))
+                    context.Token = token;
+                return Task.CompletedTask;
+            }
+        };
         o.TokenValidationParameters = new TokenValidationParameters
         {
             ValidIssuer = jwt.Issuer,
@@ -57,8 +89,22 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 builder.Services.AddAuthorization();
 
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-CSRF-TOKEN";
+    options.Cookie.Name = "restaurant_csrf";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+    options.Cookie.Path = "/api";
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SecurePolicy = builder.Environment.IsDevelopment()
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always;
+});
+
 var origins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
-builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod()));
+builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
+    p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
@@ -91,6 +137,7 @@ app.UseStaticFiles();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<CsrfProtectionMiddleware>();
 app.MapControllers();
 
 await DbInitializer.InitializeAsync(app.Services, app.Configuration);

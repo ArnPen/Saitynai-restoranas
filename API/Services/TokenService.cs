@@ -8,6 +8,12 @@ using RestaurantApi.Models;
 
 namespace RestaurantApi.Services;
 
+public static class AuthCookieNames
+{
+    public const string AccessToken = "restaurant_access";
+    public const string RefreshToken = "restaurant_refresh";
+}
+
 public class JwtOptions
 {
     public string Key { get; set; } = "";
