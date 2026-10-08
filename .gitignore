@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+Frontend/node_modules/
+Frontend/dist/
+Frontend/.env*
+!Frontend/.env.example
+API/appsettings.json
+API/wwwroot/uploads/*
+!API/wwwroot/uploads/.gitkeep
+.agents/
+.claude/

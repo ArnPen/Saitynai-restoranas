@@ -7,15 +7,22 @@ namespace RestaurantApi.Controllers;
 
 [ApiController]
 [Route("api")]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, "application/json")]
+[ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized, "application/json")]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden, "application/json")]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, "application/json")]
 public class FoodsController(IFoodService foods) : ControllerBase
 {
     [HttpGet("categories/{categoryId:int}/foods")]
     [AllowAnonymous]
+    [ProducesResponseType(typeof(List<FoodDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<FoodDto>>> GetByCategory(int categoryId) =>
         await foods.GetByCategoryAsync(categoryId, User.TryGetActor());
 
     [HttpPost("categories/{categoryId:int}/foods")]
     [Authorize]
+    [ProducesResponseType(typeof(FoodDto), StatusCodes.Status201Created)]
     public async Task<ActionResult<FoodDto>> Create(int categoryId, FoodRequest request)
     {
         var created = await foods.CreateAsync(categoryId, request, User.GetActor());
@@ -24,15 +31,18 @@ public class FoodsController(IFoodService foods) : ControllerBase
 
     [HttpGet("foods/{id:int}")]
     [AllowAnonymous]
+    [ProducesResponseType(typeof(FoodDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<FoodDto>> Get(int id) => await foods.GetAsync(id, User.TryGetActor());
 
     [HttpPut("foods/{id:int}")]
     [Authorize]
+    [ProducesResponseType(typeof(FoodDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<FoodDto>> Update(int id, FoodRequest request) =>
         await foods.UpdateAsync(id, request, User.GetActor());
 
     [HttpDelete("foods/{id:int}")]
     [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Delete(int id)
     {
         await foods.DeleteAsync(id, User.GetActor());
@@ -41,6 +51,7 @@ public class FoodsController(IFoodService foods) : ControllerBase
 
     [HttpPost("foods/{id:int}/image")]
     [Authorize]
+    [ProducesResponseType(typeof(FoodDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<FoodDto>> UploadImage(int id, IFormFile file) =>
         await foods.SetImageAsync(id, file, User.GetActor());
 }

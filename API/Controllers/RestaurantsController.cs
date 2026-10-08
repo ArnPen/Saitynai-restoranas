@@ -8,24 +8,33 @@ namespace RestaurantApi.Controllers;
 
 [ApiController]
 [Route("api/restaurants")]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, "application/json")]
+[ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized, "application/json")]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden, "application/json")]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, "application/json")]
 public class RestaurantsController(IRestaurantService restaurants) : ControllerBase
 {
     /// <param name="status">Omit for approved restaurants; "pending" (admin only) for restaurants awaiting approval.</param>
     [HttpGet]
     [AllowAnonymous]
+    [ProducesResponseType(typeof(List<RestaurantDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<RestaurantDto>>> GetAll([FromQuery] string? status) =>
         await restaurants.GetAllAsync(string.Equals(status, "pending", StringComparison.OrdinalIgnoreCase), User.TryGetActor());
 
     [HttpGet("mine")]
     [Authorize]
+    [ProducesResponseType(typeof(List<RestaurantDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<RestaurantDto>>> GetMine() => await restaurants.GetMineAsync(User.GetActor());
 
     [HttpGet("{id:int}")]
     [AllowAnonymous]
+    [ProducesResponseType(typeof(RestaurantDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<RestaurantDto>> Get(int id) => await restaurants.GetAsync(id, User.TryGetActor());
 
     [HttpPost]
     [Authorize]
+    [ProducesResponseType(typeof(RestaurantDto), StatusCodes.Status201Created)]
     public async Task<ActionResult<RestaurantDto>> Create(RestaurantRequest request)
     {
         var created = await restaurants.CreateAsync(request, User.GetActor());
@@ -34,11 +43,13 @@ public class RestaurantsController(IRestaurantService restaurants) : ControllerB
 
     [HttpPut("{id:int}")]
     [Authorize]
+    [ProducesResponseType(typeof(RestaurantDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<RestaurantDto>> Update(int id, RestaurantRequest request) =>
         await restaurants.UpdateAsync(id, request, User.GetActor());
 
     [HttpDelete("{id:int}")]
     [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Delete(int id)
     {
         await restaurants.DeleteAsync(id, User.GetActor());
@@ -47,10 +58,12 @@ public class RestaurantsController(IRestaurantService restaurants) : ControllerB
 
     [HttpPost("{id:int}/approve")]
     [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType(typeof(RestaurantDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<RestaurantDto>> Approve(int id) => await restaurants.ApproveAsync(id);
 
     [HttpPost("{id:int}/image")]
     [Authorize]
+    [ProducesResponseType(typeof(RestaurantDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<RestaurantDto>> UploadImage(int id, IFormFile file) =>
         await restaurants.SetImageAsync(id, file, User.GetActor());
 }
