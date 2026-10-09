@@ -16,9 +16,12 @@ public class FoodsController(IFoodService foods) : ControllerBase
 {
     [HttpGet("categories/{categoryId:int}/foods")]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(List<FoodDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<FoodDto>>> GetByCategory(int categoryId) =>
-        await foods.GetByCategoryAsync(categoryId, User.TryGetActor());
+    [ProducesResponseType(typeof(PagedResponseDto<FoodDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PagedResponseDto<FoodDto>>> GetByCategory(int categoryId, [FromQuery] PaginationQuery query)
+    {
+        var result = await foods.GetByCategoryAsync(categoryId, query.Page, query.PageSize, User.TryGetActor());
+        return PagedResponseFactory.Create(result, query.Page, query.PageSize, Request);
+    }
 
     [HttpPost("categories/{categoryId:int}/foods")]
     [Authorize]

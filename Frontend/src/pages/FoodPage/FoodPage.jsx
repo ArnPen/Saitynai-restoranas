@@ -8,6 +8,7 @@ import Img from "../../components/Img/Img";
 import StarRating from "../../components/StarRating/StarRating";
 import ReviewList from "../../components/ReviewList/ReviewList";
 import ReviewForm from "../../components/ReviewForm/ReviewForm";
+import PaginationControls from "../../components/PaginationControls/PaginationControls";
 import "./FoodPage.css";
 
 export default function FoodPage() {
@@ -15,18 +16,27 @@ export default function FoodPage() {
   const { user, isAdmin } = useAuth();
   const confirm = useConfirm();
   const [food, setFood] = useState(null);
-  const [reviews, setReviews] = useState([]);
+  const [reviewPage, setReviewPage] = useState(null);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
     try {
       const [f, r] = await Promise.all([api.getFood(id), api.getReviews(id)]);
       setFood(f);
-      setReviews(r);
+      setReviewPage(r);
     } catch (e) {
       setError(e.message);
     }
   }, [id]);
+  const navigateReviewPage = async (href) => {
+    try {
+      setError("");
+      setReviewPage(await api.followPage(href));
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+  const reviews = reviewPage?.items ?? [];
 
   useEffect(() => {
     load();
@@ -51,7 +61,7 @@ export default function FoodPage() {
   if (error && !food) return <div className="alert">{error}</div>;
   if (!food) return <p className="muted">Loading…</p>;
 
-  const alreadyReviewed = user && reviews.some((r) => r.userId === user.id);
+  const alreadyReviewed = user && food.hasReviewed;
 
   return (
     <>
@@ -93,6 +103,7 @@ export default function FoodPage() {
         isAdmin={isAdmin}
         onDelete={handleDelete}
       />
+      <PaginationControls pageData={reviewPage} onNavigate={navigateReviewPage} />
     </>
   );
 }

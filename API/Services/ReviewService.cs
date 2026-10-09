@@ -6,7 +6,7 @@ namespace RestaurantApi.Services;
 
 public interface IReviewService
 {
-    Task<List<ReviewDto>> GetByFoodAsync(int foodId, Actor? actor);
+    Task<PagedData<ReviewDto>> GetByFoodAsync(int foodId, int page, int pageSize, Actor? actor);
     Task<ReviewDto> GetAsync(int id, Actor? actor);
     Task<ReviewDto> CreateAsync(int foodId, ReviewRequest request, Actor actor);
     Task<ReviewDto> UpdateAsync(int id, ReviewRequest request, Actor actor);
@@ -15,10 +15,11 @@ public interface IReviewService
 
 public class ReviewService(IReviewRepository reviews, IFoodRepository foods, IUserRepository users) : IReviewService
 {
-    public async Task<List<ReviewDto>> GetByFoodAsync(int foodId, Actor? actor)
+    public async Task<PagedData<ReviewDto>> GetByFoodAsync(int foodId, int page, int pageSize, Actor? actor)
     {
         await GetVisibleFoodAsync(foodId, actor);
-        return (await reviews.GetByFoodAsync(foodId)).Select(r => r.ToDto()).ToList();
+        var result = await reviews.GetByFoodAsync(foodId, page, pageSize);
+        return new PagedData<ReviewDto>(result.Items.Select(r => r.ToDto()).ToList(), result.TotalItems);
     }
 
     public async Task<ReviewDto> GetAsync(int id, Actor? actor)

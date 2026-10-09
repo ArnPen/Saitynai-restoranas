@@ -2,20 +2,21 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../api/api";
 import RestaurantCard from "../../components/RestaurantCard/RestaurantCard";
+import PaginationControls from "../../components/PaginationControls/PaginationControls";
 import EntityForm, {
   restaurantFields,
 } from "../../components/EntityForm/EntityForm";
 import "./MyRestaurantsPage.css";
 
 export default function MyRestaurantsPage() {
-  const [restaurants, setRestaurants] = useState([]);
+  const [restaurantPage, setRestaurantPage] = useState(null);
   const [error, setError] = useState("");
 
   const load = useCallback(
     () =>
       api
         .getMyRestaurants()
-        .then(setRestaurants)
+        .then(setRestaurantPage)
         .catch((e) => setError(e.message)),
     [],
   );
@@ -29,12 +30,21 @@ export default function MyRestaurantsPage() {
     if (file) await api.uploadRestaurantImage(created.id, file);
     await load();
   };
+  const navigatePage = async (href) => {
+    try {
+      setError("");
+      setRestaurantPage(await api.followPage(href));
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+  const restaurants = restaurantPage?.items ?? [];
 
   return (
     <>
       <h1>My restaurants</h1>
       {error && <div className="alert">{error}</div>}
-      {restaurants.length === 0 && (
+      {restaurantPage && restaurants.length === 0 && (
         <p className="muted">You have not created any restaurants yet.</p>
       )}
       <div className="card-grid my-grid">
@@ -50,6 +60,7 @@ export default function MyRestaurantsPage() {
           </div>
         ))}
       </div>
+      <PaginationControls pageData={restaurantPage} onNavigate={navigatePage} />
 
       <div className="panel my-create">
         <h2>Create a restaurant</h2>

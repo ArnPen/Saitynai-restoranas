@@ -6,8 +6,8 @@ namespace RestaurantApi.Services;
 
 public interface ICategoryService
 {
-    Task<List<CategoryDto>> GetByRestaurantAsync(int restaurantId, Actor? actor);
-    Task<List<MenuCategoryDto>> GetMenuAsync(int restaurantId, Actor? actor);
+    Task<PagedData<CategoryDto>> GetByRestaurantAsync(int restaurantId, int page, int pageSize, Actor? actor);
+    Task<PagedData<MenuCategoryDto>> GetMenuAsync(int restaurantId, int page, int pageSize, Actor? actor);
     Task<CategoryDto> GetAsync(int id, Actor? actor);
     Task<CategoryDto> CreateAsync(int restaurantId, CategoryRequest request, Actor actor);
     Task<CategoryDto> UpdateAsync(int id, CategoryRequest request, Actor actor);
@@ -16,18 +16,22 @@ public interface ICategoryService
 
 public class CategoryService(ICategoryRepository categories, IRestaurantRepository restaurants, IFoodRepository foods) : ICategoryService
 {
-    public async Task<List<CategoryDto>> GetByRestaurantAsync(int restaurantId, Actor? actor)
+    public async Task<PagedData<CategoryDto>> GetByRestaurantAsync(int restaurantId, int page, int pageSize, Actor? actor)
     {
         await GetVisibleRestaurantAsync(restaurantId, actor);
-        return (await categories.GetByRestaurantAsync(restaurantId)).Select(c => c.ToDto()).ToList();
+        var result = await categories.GetByRestaurantAsync(restaurantId, page, pageSize);
+        return new PagedData<CategoryDto>(result.Items.Select(c => c.ToDto()).ToList(), result.TotalItems);
     }
 
-    public async Task<List<MenuCategoryDto>> GetMenuAsync(int restaurantId, Actor? actor)
+    public async Task<PagedData<MenuCategoryDto>> GetMenuAsync(int restaurantId, int page, int pageSize, Actor? actor)
     {
         await GetVisibleRestaurantAsync(restaurantId, actor);
-        var cats = await categories.GetByRestaurantAsync(restaurantId);
+        var cats = await categories.GetByRestaurantAsync(restaurantId, page, pageSize);
         var items = (await foods.GetByRestaurantAsync(restaurantId)).ToLookup(f => f.Food.CategoryId);
-        return cats.Select(c => new MenuCategoryDto(c.Id, c.Name, c.RestaurantId, items[c.Id].Select(f => f.ToDto()).ToList())).ToList();
+        var menu = cats.Items
+            .Select(c => c.ToMenuDto(items[c.Id].Select(f => f.ToDto())))
+            .ToList();
+        return new PagedData<MenuCategoryDto>(menu, cats.TotalItems);
     }
 
     public async Task<CategoryDto> GetAsync(int id, Actor? actor)

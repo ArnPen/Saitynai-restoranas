@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../api/api";
 import { useConfirm } from "../../context/ConfirmContext";
 import CategoryEditor from "../../components/CategoryEditor/CategoryEditor";
+import PaginationControls from "../../components/PaginationControls/PaginationControls";
 import EntityForm, {
   restaurantFields,
 } from "../../components/EntityForm/EntityForm";
@@ -13,7 +14,7 @@ export default function ManageRestaurantPage() {
   const navigate = useNavigate();
   const confirm = useConfirm();
   const [restaurant, setRestaurant] = useState(null);
-  const [menu, setMenu] = useState([]);
+  const [menuPage, setMenuPage] = useState(null);
   const [categoryName, setCategoryName] = useState("");
   const [error, setError] = useState("");
 
@@ -24,11 +25,20 @@ export default function ManageRestaurantPage() {
         api.getMenu(id),
       ]);
       setRestaurant(r);
-      setMenu(m);
+      setMenuPage(m);
     } catch (e) {
       setError(e.message);
     }
   }, [id]);
+  const navigateMenuPage = async (href) => {
+    try {
+      setError("");
+      setMenuPage(await api.followPage(href));
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+  const menu = menuPage?.items ?? [];
 
   useEffect(() => {
     load();
@@ -107,6 +117,7 @@ export default function ManageRestaurantPage() {
           onError={setError}
         />
       ))}
+      <PaginationControls pageData={menuPage} onNavigate={navigateMenuPage} />
 
       <form className="panel row" onSubmit={addCategory}>
         <input

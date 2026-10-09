@@ -4,6 +4,7 @@ import { ArrowLeft, MapPin, Settings } from "lucide-react";
 import { api } from "../../api/api";
 import { useAuth } from "../../context/AuthContext";
 import FoodCard from "../../components/FoodCard/FoodCard";
+import PaginationControls from "../../components/PaginationControls/PaginationControls";
 import Img from "../../components/Img/Img";
 import "./RestaurantPage.css";
 
@@ -11,20 +12,30 @@ export default function RestaurantPage() {
   const { id } = useParams();
   const { user, isAdmin } = useAuth();
   const [restaurant, setRestaurant] = useState(null);
-  const [menu, setMenu] = useState([]);
+  const [menuPage, setMenuPage] = useState(null);
   const [error, setError] = useState("");
   const [maxPrice, setMaxPrice] = useState(null);
   const [ratedOnly, setRatedOnly] = useState(false);
 
   useEffect(() => {
     setError("");
+    setMenuPage(null);
     Promise.all([api.getRestaurant(id), api.getMenu(id)])
       .then(([r, m]) => {
         setRestaurant(r);
-        setMenu(m);
+        setMenuPage(m);
       })
       .catch((e) => setError(e.message));
   }, [id, user]);
+  const navigateMenuPage = async (href) => {
+    try {
+      setError("");
+      setMenuPage(await api.followPage(href));
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+  const menu = menuPage?.items ?? [];
 
   const priceCeiling = useMemo(
     () =>
@@ -128,6 +139,7 @@ export default function RestaurantPage() {
           )}
         </section>
       ))}
+      <PaginationControls pageData={menuPage} onNavigate={navigateMenuPage} />
     </>
   );
 }

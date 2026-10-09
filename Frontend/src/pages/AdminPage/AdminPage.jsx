@@ -3,12 +3,13 @@ import { Link } from "react-router-dom";
 import { api } from "../../api/api";
 import { useAuth } from "../../context/AuthContext";
 import { useConfirm } from "../../context/ConfirmContext";
+import PaginationControls from "../../components/PaginationControls/PaginationControls";
 import "./AdminPage.css";
 
 export default function AdminPage() {
   const { user } = useAuth();
   const confirm = useConfirm();
-  const [pending, setPending] = useState([]);
+  const [pendingPage, setPendingPage] = useState(null);
   const [users, setUsers] = useState([]);
   const [error, setError] = useState("");
 
@@ -18,7 +19,7 @@ export default function AdminPage() {
         api.getPendingRestaurants(),
         api.getUsers(),
       ]);
-      setPending(p);
+      setPendingPage(p);
       setUsers(u);
     } catch (e) {
       setError(e.message);
@@ -38,6 +39,15 @@ export default function AdminPage() {
       setError(e.message);
     }
   };
+  const navigatePendingPage = async (href) => {
+    try {
+      setError("");
+      setPendingPage(await api.followPage(href));
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+  const pending = pendingPage?.items ?? [];
 
   return (
     <>
@@ -45,7 +55,9 @@ export default function AdminPage() {
       {error && <div className="alert">{error}</div>}
 
       <h2>Restaurants awaiting approval</h2>
-      {pending.length === 0 && <p className="muted">Nothing to approve.</p>}
+      {pendingPage && pending.length === 0 && (
+        <p className="muted">Nothing to approve.</p>
+      )}
       <div className="admin-list">
         {pending.map((r) => (
           <div key={r.id} className="panel admin-row">
@@ -75,6 +87,10 @@ export default function AdminPage() {
           </div>
         ))}
       </div>
+      <PaginationControls
+        pageData={pendingPage}
+        onNavigate={navigatePendingPage}
+      />
 
       <h2>Users</h2>
       <div className="admin-list">

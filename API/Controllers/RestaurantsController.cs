@@ -18,14 +18,29 @@ public class RestaurantsController(IRestaurantService restaurants) : ControllerB
     /// <param name="status">Omit for approved restaurants; "pending" (admin only) for restaurants awaiting approval.</param>
     [HttpGet]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(List<RestaurantDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<RestaurantDto>>> GetAll([FromQuery] string? status) =>
-        await restaurants.GetAllAsync(string.Equals(status, "pending", StringComparison.OrdinalIgnoreCase), User.TryGetActor());
+    [ProducesResponseType(typeof(PagedResponseDto<RestaurantDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PagedResponseDto<RestaurantDto>>> GetAll(
+        [FromQuery] string? status,
+        [FromQuery] RestaurantListQuery query)
+    {
+        var result = await restaurants.GetAllAsync(
+            string.Equals(status, "pending", StringComparison.OrdinalIgnoreCase),
+            query.Search,
+            query.Sort,
+            query.Page,
+            query.PageSize,
+            User.TryGetActor());
+        return PagedResponseFactory.Create(result, query.Page, query.PageSize, Request);
+    }
 
     [HttpGet("mine")]
     [Authorize]
-    [ProducesResponseType(typeof(List<RestaurantDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<RestaurantDto>>> GetMine() => await restaurants.GetMineAsync(User.GetActor());
+    [ProducesResponseType(typeof(PagedResponseDto<RestaurantDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PagedResponseDto<RestaurantDto>>> GetMine([FromQuery] RestaurantListQuery query)
+    {
+        var result = await restaurants.GetMineAsync(User.GetActor(), query.Search, query.Sort, query.Page, query.PageSize);
+        return PagedResponseFactory.Create(result, query.Page, query.PageSize, Request);
+    }
 
     [HttpGet("{id:int}")]
     [AllowAnonymous]

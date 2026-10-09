@@ -6,8 +6,8 @@ namespace RestaurantApi.Services;
 
 public interface IRestaurantService
 {
-    Task<List<RestaurantDto>> GetAllAsync(bool pendingOnly, Actor? actor);
-    Task<List<RestaurantDto>> GetMineAsync(Actor actor);
+    Task<PagedData<RestaurantDto>> GetAllAsync(bool pendingOnly, string? search, string sort, int page, int pageSize, Actor? actor);
+    Task<PagedData<RestaurantDto>> GetMineAsync(Actor actor, string? search, string sort, int page, int pageSize);
     Task<RestaurantDto> GetAsync(int id, Actor? actor);
     Task<RestaurantDto> CreateAsync(RestaurantRequest request, Actor actor);
     Task<RestaurantDto> UpdateAsync(int id, RestaurantRequest request, Actor actor);
@@ -18,14 +18,18 @@ public interface IRestaurantService
 
 public class RestaurantService(IRestaurantRepository restaurants, IImageService images) : IRestaurantService
 {
-    public async Task<List<RestaurantDto>> GetAllAsync(bool pendingOnly, Actor? actor)
+    public async Task<PagedData<RestaurantDto>> GetAllAsync(bool pendingOnly, string? search, string sort, int page, int pageSize, Actor? actor)
     {
         if (pendingOnly && actor is not { IsAdmin: true }) throw ApiException.Forbidden();
-        return (await restaurants.GetByApprovalAsync(!pendingOnly)).Select(r => r.ToDto()).ToList();
+        var result = await restaurants.GetByApprovalAsync(!pendingOnly, search, sort, page, pageSize);
+        return new PagedData<RestaurantDto>(result.Items.Select(r => r.ToDto()).ToList(), result.TotalItems);
     }
 
-    public async Task<List<RestaurantDto>> GetMineAsync(Actor actor) =>
-        (await restaurants.GetByOwnerAsync(actor.Id)).Select(r => r.ToDto()).ToList();
+    public async Task<PagedData<RestaurantDto>> GetMineAsync(Actor actor, string? search, string sort, int page, int pageSize)
+    {
+        var result = await restaurants.GetByOwnerAsync(actor.Id, search, sort, page, pageSize);
+        return new PagedData<RestaurantDto>(result.Items.Select(r => r.ToDto()).ToList(), result.TotalItems);
+    }
 
     public async Task<RestaurantDto> GetAsync(int id, Actor? actor)
     {

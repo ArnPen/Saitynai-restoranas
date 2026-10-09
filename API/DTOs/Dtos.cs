@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace RestaurantApi.DTOs;
 
@@ -43,16 +44,48 @@ public record RestaurantRequest
     [StringLength(200)] public string? Address { get; init; }
 }
 
-public record RestaurantDto(int Id, string Name, string Description, string? Address, string? ImageUrl, bool IsApproved, int OwnerId, DateTime CreatedAt);
+public record PaginationQuery
+{
+    [Range(1, int.MaxValue)] public int Page { get; init; } = 1;
+    [Range(1, 100)] public int PageSize { get; init; } = 20;
+}
+
+public record RestaurantListQuery : PaginationQuery
+{
+    [StringLength(100)] public string? Search { get; init; }
+    [RegularExpression("^(name|nameDesc|newest)$")] public string Sort { get; init; } = "name";
+}
+
+public record ResourceLinkDto(string Rel, string Href, string Method = "GET");
+
+public record PagedResponseDto<T>(List<T> Items, int Page, int PageSize, int TotalItems, int TotalPages)
+{
+    [JsonPropertyName("_links")]
+    public IReadOnlyList<ResourceLinkDto> Links { get; init; } = [];
+}
+
+public record RestaurantDto(int Id, string Name, string Description, string? Address, string? ImageUrl, bool IsApproved, int OwnerId, DateTime CreatedAt)
+{
+    [JsonPropertyName("_links")]
+    public IReadOnlyList<ResourceLinkDto> Links { get; init; } = [];
+}
 
 public record CategoryRequest
 {
     [Required, StringLength(100)] public string Name { get; init; } = "";
 }
 
-public record CategoryDto(int Id, string Name, int RestaurantId);
+public record CategoryDto(int Id, string Name, int RestaurantId)
+{
+    [JsonPropertyName("_links")]
+    public IReadOnlyList<ResourceLinkDto> Links { get; init; } = [];
+}
 
-public record MenuCategoryDto(int Id, string Name, int RestaurantId, List<FoodDto> Foods);
+public record MenuCategoryDto(int Id, string Name, int RestaurantId, List<FoodDto> Foods)
+{
+    [JsonPropertyName("_links")]
+    public IReadOnlyList<ResourceLinkDto> Links { get; init; } = [];
+}
 
 public record FoodRequest
 {
@@ -61,7 +94,12 @@ public record FoodRequest
     [Range(0, 100000)] public decimal Price { get; init; }
 }
 
-public record FoodDto(int Id, string Name, string Description, decimal Price, string? ImageUrl, int CategoryId, int RestaurantId, double AverageRating, int ReviewCount);
+public record FoodDto(int Id, string Name, string Description, decimal Price, string? ImageUrl, int CategoryId, int RestaurantId, double AverageRating, int ReviewCount)
+{
+    [JsonPropertyName("_links")]
+    public IReadOnlyList<ResourceLinkDto> Links { get; init; } = [];
+    public bool HasReviewed { get; init; }
+}
 
 public record ReviewRequest
 {
@@ -69,4 +107,8 @@ public record ReviewRequest
     [StringLength(2000)] public string Comment { get; init; } = "";
 }
 
-public record ReviewDto(int Id, int Rating, string Comment, DateTime CreatedAt, int FoodId, int UserId, string Username);
+public record ReviewDto(int Id, int Rating, string Comment, DateTime CreatedAt, int FoodId, int UserId, string Username)
+{
+    [JsonPropertyName("_links")]
+    public IReadOnlyList<ResourceLinkDto> Links { get; init; } = [];
+}

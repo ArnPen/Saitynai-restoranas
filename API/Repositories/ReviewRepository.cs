@@ -6,7 +6,7 @@ namespace RestaurantApi.Repositories;
 
 public interface IReviewRepository
 {
-    Task<List<Review>> GetByFoodAsync(int foodId);
+    Task<PagedData<Review>> GetByFoodAsync(int foodId, int page, int pageSize);
     Task<Review?> GetByIdAsync(int id);
     Task<bool> ExistsAsync(int foodId, int userId);
     Task AddAsync(Review review);
@@ -16,9 +16,9 @@ public interface IReviewRepository
 
 public class ReviewRepository(AppDbContext db) : IReviewRepository
 {
-    public Task<List<Review>> GetByFoodAsync(int foodId) =>
+    public Task<PagedData<Review>> GetByFoodAsync(int foodId, int page, int pageSize) =>
         db.Reviews.AsNoTracking().Include(r => r.User).Where(r => r.FoodId == foodId)
-            .OrderByDescending(r => r.CreatedAt).ToListAsync();
+            .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id).ToPagedDataAsync(page, pageSize);
 
     public Task<Review?> GetByIdAsync(int id) =>
         db.Reviews.Include(r => r.User).Include(r => r.Food).ThenInclude(f => f.Category).ThenInclude(c => c.Restaurant)

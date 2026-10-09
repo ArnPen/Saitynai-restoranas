@@ -125,15 +125,26 @@ export async function request(path, options = {}) {
 }
 
 const json = (method, body) => ({ method, body });
+const pageQuery = ({ page = 1, pageSize = 20, ...filters } = {}) => {
+  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "")
+      query.set(key, String(value));
+  });
+  return `?${query}`;
+};
 
 export const api = {
   register: (data) => request("/api/auth/register", json("POST", data)),
   login: (data) => request("/api/auth/login", json("POST", data)),
   logout: () => request("/api/auth/logout", { method: "POST" }),
 
-  getRestaurants: () => request("/api/restaurants"),
-  getPendingRestaurants: () => request("/api/restaurants?status=pending"),
-  getMyRestaurants: () => request("/api/restaurants/mine"),
+  getRestaurants: (options) =>
+    request(`/api/restaurants${pageQuery(options)}`),
+  getPendingRestaurants: (options = {}) =>
+    request(`/api/restaurants${pageQuery({ ...options, status: "pending" })}`),
+  getMyRestaurants: (options) =>
+    request(`/api/restaurants/mine${pageQuery(options)}`),
   getRestaurant: (id) => request(`/api/restaurants/${id}`),
   createRestaurant: (data) => request("/api/restaurants", json("POST", data)),
   updateRestaurant: (id, data) =>
@@ -148,7 +159,8 @@ export const api = {
     return request(`/api/restaurants/${id}/image`, { method: "POST", form });
   },
 
-  getMenu: (restaurantId) => request(`/api/restaurants/${restaurantId}/menu`),
+  getMenu: (restaurantId, options) =>
+    request(`/api/restaurants/${restaurantId}/menu${pageQuery(options)}`),
   createCategory: (restaurantId, data) =>
     request(`/api/restaurants/${restaurantId}/categories`, json("POST", data)),
   updateCategory: (id, data) =>
@@ -167,11 +179,13 @@ export const api = {
     return request(`/api/foods/${id}/image`, { method: "POST", form });
   },
 
-  getReviews: (foodId) => request(`/api/foods/${foodId}/reviews`),
+  getReviews: (foodId, options) =>
+    request(`/api/foods/${foodId}/reviews${pageQuery(options)}`),
   createReview: (foodId, data) =>
     request(`/api/foods/${foodId}/reviews`, json("POST", data)),
   deleteReview: (id) => request(`/api/reviews/${id}`, { method: "DELETE" }),
 
   getUsers: () => request("/api/users"),
   deleteUser: (id) => request(`/api/users/${id}`, { method: "DELETE" }),
+  followPage: (href) => request(href),
 };

@@ -6,7 +6,7 @@ namespace RestaurantApi.Services;
 
 public interface IFoodService
 {
-    Task<List<FoodDto>> GetByCategoryAsync(int categoryId, Actor? actor);
+    Task<PagedData<FoodDto>> GetByCategoryAsync(int categoryId, int page, int pageSize, Actor? actor);
     Task<FoodDto> GetAsync(int id, Actor? actor);
     Task<FoodDto> CreateAsync(int categoryId, FoodRequest request, Actor actor);
     Task<FoodDto> UpdateAsync(int id, FoodRequest request, Actor actor);
@@ -14,20 +14,22 @@ public interface IFoodService
     Task<FoodDto> SetImageAsync(int id, IFormFile file, Actor actor);
 }
 
-public class FoodService(IFoodRepository foods, ICategoryRepository categories, IImageService images) : IFoodService
+public class FoodService(IFoodRepository foods, ICategoryRepository categories, IReviewRepository reviews, IImageService images) : IFoodService
 {
-    public async Task<List<FoodDto>> GetByCategoryAsync(int categoryId, Actor? actor)
+    public async Task<PagedData<FoodDto>> GetByCategoryAsync(int categoryId, int page, int pageSize, Actor? actor)
     {
         var category = await categories.GetByIdAsync(categoryId);
         if (category is null || !Access.CanView(category.Restaurant, actor)) throw ApiException.NotFound("Category not found.");
-        return (await foods.GetByCategoryAsync(categoryId)).Select(f => f.ToDto()).ToList();
+        var result = await foods.GetByCategoryAsync(categoryId, page, pageSize);
+        return new PagedData<FoodDto>(result.Items.Select(f => f.ToDto()).ToList(), result.TotalItems);
     }
 
     public async Task<FoodDto> GetAsync(int id, Actor? actor)
     {
         var food = await foods.GetByIdAsync(id);
         if (food is null || !Access.CanView(food.Category.Restaurant, actor)) throw ApiException.NotFound("Food not found.");
-        return (await foods.GetStatsAsync(id))!.ToDto();
+        var result = (await foods.GetStatsAsync(id))!.ToDto();
+        return actor is null ? result : result with { HasReviewed = await reviews.ExistsAsync(id, actor.Id) };
     }
 
     public async Task<FoodDto> CreateAsync(int categoryId, FoodRequest request, Actor actor)

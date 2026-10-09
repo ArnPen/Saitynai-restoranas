@@ -16,9 +16,12 @@ public class ReviewsController(IReviewService reviews) : ControllerBase
 {
     [HttpGet("foods/{foodId:int}/reviews")]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(List<ReviewDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<ReviewDto>>> GetByFood(int foodId) =>
-        await reviews.GetByFoodAsync(foodId, User.TryGetActor());
+    [ProducesResponseType(typeof(PagedResponseDto<ReviewDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PagedResponseDto<ReviewDto>>> GetByFood(int foodId, [FromQuery] PaginationQuery query)
+    {
+        var result = await reviews.GetByFoodAsync(foodId, query.Page, query.PageSize, User.TryGetActor());
+        return PagedResponseFactory.Create(result, query.Page, query.PageSize, Request);
+    }
 
     [HttpPost("foods/{foodId:int}/reviews")]
     [Authorize]

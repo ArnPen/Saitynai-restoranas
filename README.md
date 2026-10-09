@@ -39,6 +39,8 @@ Requirements: .NET 10 SDK and PostgreSQL.
 
 OpenAPI lists all 35 controller operations, request/response schemas and documented success/error codes. Responses use JSON (`application/json`); model validation errors use `application/problem+json`.
 
+- Domain collection endpoints support `page` (default `1`) and `pageSize` (default `20`, maximum `100`). Restaurant lists also accept `search` and `sort` (`name`, `nameDesc` or `newest`); the existing `status=pending` filter is preserved in pagination links.
+- Paginated responses contain `items`, `page`, `pageSize`, `totalItems`, `totalPages` and `_links` (`first`, `prev`, `self`, `next`, `last` where applicable). Restaurant, category, food and review representations also include `_links` to themselves and related resources.
 - Resource create operations return `201 Created` with a `Location` header; account registration returns `201 Created` with the created user profile and sets authentication cookies.
 - Successful updates and reads return `200 OK`.
 - Deletes and logout return `204 No Content`.

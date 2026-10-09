@@ -16,16 +16,22 @@ public class CategoriesController(ICategoryService categories) : ControllerBase
 {
     [HttpGet("restaurants/{restaurantId:int}/categories")]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(List<CategoryDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<CategoryDto>>> GetByRestaurant(int restaurantId) =>
-        await categories.GetByRestaurantAsync(restaurantId, User.TryGetActor());
+    [ProducesResponseType(typeof(PagedResponseDto<CategoryDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PagedResponseDto<CategoryDto>>> GetByRestaurant(int restaurantId, [FromQuery] PaginationQuery query)
+    {
+        var result = await categories.GetByRestaurantAsync(restaurantId, query.Page, query.PageSize, User.TryGetActor());
+        return PagedResponseFactory.Create(result, query.Page, query.PageSize, Request);
+    }
 
-    /// <summary>Hierarchical view: all categories of a restaurant with their foods.</summary>
+    /// <summary>A paged hierarchical view of a restaurant's categories and their foods.</summary>
     [HttpGet("restaurants/{restaurantId:int}/menu")]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(List<MenuCategoryDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<MenuCategoryDto>>> GetMenu(int restaurantId) =>
-        await categories.GetMenuAsync(restaurantId, User.TryGetActor());
+    [ProducesResponseType(typeof(PagedResponseDto<MenuCategoryDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PagedResponseDto<MenuCategoryDto>>> GetMenu(int restaurantId, [FromQuery] PaginationQuery query)
+    {
+        var result = await categories.GetMenuAsync(restaurantId, query.Page, query.PageSize, User.TryGetActor());
+        return PagedResponseFactory.Create(result, query.Page, query.PageSize, Request);
+    }
 
     [HttpPost("restaurants/{restaurantId:int}/categories")]
     [Authorize]

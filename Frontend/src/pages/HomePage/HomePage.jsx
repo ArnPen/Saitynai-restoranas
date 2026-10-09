@@ -1,39 +1,42 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { api } from "../../api/api";
+import PaginationControls from "../../components/PaginationControls/PaginationControls";
 import RestaurantCard from "../../components/RestaurantCard/RestaurantCard";
 import "./HomePage.css";
 
-const sorters = {
-  name: (a, b) => a.name.localeCompare(b.name),
-  nameDesc: (a, b) => b.name.localeCompare(a.name),
-  newest: (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
-};
-
 export default function HomePage() {
-  const [restaurants, setRestaurants] = useState(null);
+  const [restaurantPage, setRestaurantPage] = useState(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("name");
 
   useEffect(() => {
+    let cancelled = false;
+    setError("");
+    setRestaurantPage(null);
     api
-      .getRestaurants()
-      .then(setRestaurants)
-      .catch((e) => setError(e.message));
-  }, []);
+      .getRestaurants({ search: query.trim(), sort })
+      .then((page) => {
+        if (!cancelled) setRestaurantPage(page);
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [query, sort]);
 
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return (restaurants ?? [])
-      .filter(
-        (r) =>
-          !q ||
-          r.name.toLowerCase().includes(q) ||
-          r.address?.toLowerCase().includes(q),
-      )
-      .sort(sorters[sort]);
-  }, [restaurants, query, sort]);
+  const navigatePage = async (href) => {
+    try {
+      setError("");
+      setRestaurantPage(await api.followPage(href));
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+  const restaurants = restaurantPage?.items ?? [];
 
   return (
     <>
@@ -51,6 +54,7 @@ export default function HomePage() {
               id="search"
               type="search"
               placeholder="Name or address"
+              maxLength={100}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -71,15 +75,16 @@ export default function HomePage() {
       </div>
 
       {error && <div className="alert">{error}</div>}
-      {!restaurants && !error && <p className="muted">Loading…</p>}
-      {restaurants && visible.length === 0 && (
+      {!restaurantPage && !error && <p className="muted">Loading…</p>}
+      {restaurantPage && restaurants.length === 0 && (
         <p className="muted">No restaurants found.</p>
       )}
       <div className="card-grid">
-        {visible.map((r) => (
+        {restaurants.map((r) => (
           <RestaurantCard key={r.id} restaurant={r} />
         ))}
       </div>
+      <PaginationControls pageData={restaurantPage} onNavigate={navigatePage} />
     </>
   );
 }

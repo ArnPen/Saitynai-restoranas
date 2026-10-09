@@ -6,7 +6,7 @@ namespace RestaurantApi.Repositories;
 
 public interface ICategoryRepository
 {
-    Task<List<MenuCategory>> GetByRestaurantAsync(int restaurantId);
+    Task<PagedData<MenuCategory>> GetByRestaurantAsync(int restaurantId, int page, int pageSize);
     Task<MenuCategory?> GetByIdAsync(int id);
     Task AddAsync(MenuCategory category);
     Task SaveAsync();
@@ -15,8 +15,9 @@ public interface ICategoryRepository
 
 public class CategoryRepository(AppDbContext db) : ICategoryRepository
 {
-    public Task<List<MenuCategory>> GetByRestaurantAsync(int restaurantId) =>
-        db.Categories.AsNoTracking().Where(c => c.RestaurantId == restaurantId).OrderBy(c => c.Id).ToListAsync();
+    public Task<PagedData<MenuCategory>> GetByRestaurantAsync(int restaurantId, int page, int pageSize) =>
+        db.Categories.AsNoTracking().Where(c => c.RestaurantId == restaurantId).OrderBy(c => c.Id)
+            .ToPagedDataAsync(page, pageSize);
 
     public Task<MenuCategory?> GetByIdAsync(int id) =>
         db.Categories.Include(c => c.Restaurant).FirstOrDefaultAsync(c => c.Id == id);
