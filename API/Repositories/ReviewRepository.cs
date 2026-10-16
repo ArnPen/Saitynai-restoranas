@@ -10,14 +10,14 @@ public interface IReviewRepository
     Task<Review?> GetByIdAsync(int id);
     Task<bool> ExistsAsync(int foodId, int userId);
     Task AddAsync(Review review);
-    Task SaveAsync();
     Task DeleteAsync(Review review);
 }
 
 public class ReviewRepository(AppDbContext db) : IReviewRepository
 {
     public Task<PagedData<Review>> GetByFoodAsync(int foodId, int page, int pageSize) =>
-        db.Reviews.AsNoTracking().Include(r => r.User).Where(r => r.FoodId == foodId)
+        db.Reviews.AsNoTracking().Include(r => r.User).Include(r => r.Food).ThenInclude(f => f.Category)
+            .Where(r => r.FoodId == foodId)
             .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id).ToPagedDataAsync(page, pageSize);
 
     public Task<Review?> GetByIdAsync(int id) =>
@@ -32,8 +32,6 @@ public class ReviewRepository(AppDbContext db) : IReviewRepository
         db.Reviews.Add(review);
         await db.SaveChangesAsync();
     }
-
-    public Task SaveAsync() => db.SaveChangesAsync();
 
     public async Task DeleteAsync(Review review)
     {

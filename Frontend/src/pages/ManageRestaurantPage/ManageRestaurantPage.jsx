@@ -4,6 +4,7 @@ import { api } from "../../api/api";
 import { useConfirm } from "../../context/ConfirmContext";
 import CategoryEditor from "../../components/CategoryEditor/CategoryEditor";
 import PaginationControls from "../../components/PaginationControls/PaginationControls";
+import Modal from "../../components/Modal/Modal";
 import EntityForm, {
   restaurantFields,
 } from "../../components/EntityForm/EntityForm";
@@ -16,6 +17,8 @@ export default function ManageRestaurantPage() {
   const [restaurant, setRestaurant] = useState(null);
   const [menuPage, setMenuPage] = useState(null);
   const [categoryName, setCategoryName] = useState("");
+  const [categoryError, setCategoryError] = useState("");
+  const [addingCategory, setAddingCategory] = useState(false);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
@@ -68,12 +71,14 @@ export default function ManageRestaurantPage() {
 
   const addCategory = async (e) => {
     e.preventDefault();
+    setCategoryError("");
     try {
       await api.createCategory(id, { name: categoryName });
       setCategoryName("");
+      setAddingCategory(false);
       await load();
     } catch (err) {
-      setError(err.message);
+      setCategoryError(err.message);
     }
   };
 
@@ -119,17 +124,33 @@ export default function ManageRestaurantPage() {
       ))}
       <PaginationControls pageData={menuPage} onNavigate={navigateMenuPage} />
 
-      <form className="panel row" onSubmit={addCategory}>
-        <input
-          className="manage-category-input"
-          placeholder="New category name"
-          required
-          maxLength={100}
-          value={categoryName}
-          onChange={(e) => setCategoryName(e.target.value)}
-        />
-        <button className="btn">Add category</button>
-      </form>
+      <button
+        className="btn"
+        onClick={() => {
+          setCategoryError("");
+          setAddingCategory(true);
+        }}
+      >
+        Add category
+      </button>
+      {addingCategory && (
+        <Modal title="Add category" onClose={() => setAddingCategory(false)}>
+          {categoryError && <div className="alert">{categoryError}</div>}
+          <form onSubmit={addCategory}>
+            <div className="field">
+              <label htmlFor="category-name">Name</label>
+              <input
+                id="category-name"
+                required
+                maxLength={100}
+                value={categoryName}
+                onChange={(e) => setCategoryName(e.target.value)}
+              />
+            </div>
+            <button className="btn">Add category</button>
+          </form>
+        </Modal>
+      )}
     </>
   );
 }

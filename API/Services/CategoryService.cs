@@ -6,23 +6,14 @@ namespace RestaurantApi.Services;
 
 public interface ICategoryService
 {
-    Task<PagedData<CategoryDto>> GetByRestaurantAsync(int restaurantId, int page, int pageSize, Actor? actor);
     Task<PagedData<MenuCategoryDto>> GetMenuAsync(int restaurantId, int page, int pageSize, Actor? actor);
-    Task<CategoryDto> GetAsync(int id, Actor? actor);
     Task<CategoryDto> CreateAsync(int restaurantId, CategoryRequest request, Actor actor);
-    Task<CategoryDto> UpdateAsync(int id, CategoryRequest request, Actor actor);
-    Task DeleteAsync(int id, Actor actor);
+    Task<CategoryDto> UpdateAsync(int restaurantId, int categoryId, CategoryRequest request, Actor actor);
+    Task DeleteAsync(int restaurantId, int categoryId, Actor actor);
 }
 
 public class CategoryService(ICategoryRepository categories, IRestaurantRepository restaurants, IFoodRepository foods) : ICategoryService
 {
-    public async Task<PagedData<CategoryDto>> GetByRestaurantAsync(int restaurantId, int page, int pageSize, Actor? actor)
-    {
-        await GetVisibleRestaurantAsync(restaurantId, actor);
-        var result = await categories.GetByRestaurantAsync(restaurantId, page, pageSize);
-        return new PagedData<CategoryDto>(result.Items.Select(c => c.ToDto()).ToList(), result.TotalItems);
-    }
-
     public async Task<PagedData<MenuCategoryDto>> GetMenuAsync(int restaurantId, int page, int pageSize, Actor? actor)
     {
         await GetVisibleRestaurantAsync(restaurantId, actor);
@@ -34,13 +25,6 @@ public class CategoryService(ICategoryRepository categories, IRestaurantReposito
         return new PagedData<MenuCategoryDto>(menu, cats.TotalItems);
     }
 
-    public async Task<CategoryDto> GetAsync(int id, Actor? actor)
-    {
-        var category = await categories.GetByIdAsync(id);
-        if (category is null || !Access.CanView(category.Restaurant, actor)) throw ApiException.NotFound("Category not found.");
-        return category.ToDto();
-    }
-
     public async Task<CategoryDto> CreateAsync(int restaurantId, CategoryRequest request, Actor actor)
     {
         var restaurant = await GetVisibleRestaurantAsync(restaurantId, actor);
@@ -50,16 +34,16 @@ public class CategoryService(ICategoryRepository categories, IRestaurantReposito
         return category.ToDto();
     }
 
-    public async Task<CategoryDto> UpdateAsync(int id, CategoryRequest request, Actor actor)
+    public async Task<CategoryDto> UpdateAsync(int restaurantId, int categoryId, CategoryRequest request, Actor actor)
     {
-        var category = await GetManageableAsync(id, actor);
+        var category = await GetManageableAsync(restaurantId, categoryId, actor);
         category.Name = request.Name.Trim();
         await categories.SaveAsync();
         return category.ToDto();
     }
 
-    public async Task DeleteAsync(int id, Actor actor) =>
-        await categories.DeleteAsync(await GetManageableAsync(id, actor));
+    public async Task DeleteAsync(int restaurantId, int categoryId, Actor actor) =>
+        await categories.DeleteAsync(await GetManageableAsync(restaurantId, categoryId, actor));
 
     private async Task<Restaurant> GetVisibleRestaurantAsync(int restaurantId, Actor? actor)
     {
@@ -68,10 +52,18 @@ public class CategoryService(ICategoryRepository categories, IRestaurantReposito
         return restaurant;
     }
 
-    private async Task<MenuCategory> GetManageableAsync(int id, Actor actor)
+    private async Task<MenuCategory> GetManageableAsync(int restaurantId, int categoryId, Actor actor)
     {
-        var category = await categories.GetByIdAsync(id) ?? throw ApiException.NotFound("Category not found.");
+        var category = await GetInScopeAsync(restaurantId, categoryId);
         Access.EnsureCanManage(category.Restaurant, actor);
+        return category;
+    }
+
+    private async Task<MenuCategory> GetInScopeAsync(int restaurantId, int categoryId)
+    {
+        var category = await categories.GetByIdAsync(categoryId);
+        if (category is null || category.RestaurantId != restaurantId)
+            throw ApiException.NotFound("Category not found.");
         return category;
     }
 }

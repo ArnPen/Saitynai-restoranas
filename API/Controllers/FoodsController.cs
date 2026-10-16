@@ -6,7 +6,7 @@ using RestaurantApi.Services;
 namespace RestaurantApi.Controllers;
 
 [ApiController]
-[Route("api")]
+[Route("api/restaurants/{restaurantId:int}/categories/{categoryId:int}/foods")]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, "application/json")]
 [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest, "application/problem+json")]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized, "application/json")]
@@ -14,47 +14,39 @@ namespace RestaurantApi.Controllers;
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, "application/json")]
 public class FoodsController(IFoodService foods) : ControllerBase
 {
-    [HttpGet("categories/{categoryId:int}/foods")]
-    [AllowAnonymous]
-    [ProducesResponseType(typeof(PagedResponseDto<FoodDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<PagedResponseDto<FoodDto>>> GetByCategory(int categoryId, [FromQuery] PaginationQuery query)
-    {
-        var result = await foods.GetByCategoryAsync(categoryId, query.Page, query.PageSize, User.TryGetActor());
-        return PagedResponseFactory.Create(result, query.Page, query.PageSize, Request);
-    }
-
-    [HttpPost("categories/{categoryId:int}/foods")]
+    [HttpPost]
     [Authorize]
     [ProducesResponseType(typeof(FoodDto), StatusCodes.Status201Created)]
-    public async Task<ActionResult<FoodDto>> Create(int categoryId, FoodRequest request)
+    public async Task<ActionResult<FoodDto>> Create(int restaurantId, int categoryId, FoodRequest request)
     {
-        var created = await foods.CreateAsync(categoryId, request, User.GetActor());
-        return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
+        var created = await foods.CreateAsync(restaurantId, categoryId, request, User.GetActor());
+        return CreatedAtAction(nameof(Get), new { restaurantId, categoryId, foodId = created.Id }, created);
     }
 
-    [HttpGet("foods/{id:int}")]
+    [HttpGet("{foodId:int}")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(FoodDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<FoodDto>> Get(int id) => await foods.GetAsync(id, User.TryGetActor());
+    public async Task<ActionResult<FoodDto>> Get(int restaurantId, int categoryId, int foodId) =>
+        await foods.GetAsync(restaurantId, categoryId, foodId, User.TryGetActor());
 
-    [HttpPut("foods/{id:int}")]
+    [HttpPut("{foodId:int}")]
     [Authorize]
     [ProducesResponseType(typeof(FoodDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<FoodDto>> Update(int id, FoodRequest request) =>
-        await foods.UpdateAsync(id, request, User.GetActor());
+    public async Task<ActionResult<FoodDto>> Update(int restaurantId, int categoryId, int foodId, FoodRequest request) =>
+        await foods.UpdateAsync(restaurantId, categoryId, foodId, request, User.GetActor());
 
-    [HttpDelete("foods/{id:int}")]
+    [HttpDelete("{foodId:int}")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(int restaurantId, int categoryId, int foodId)
     {
-        await foods.DeleteAsync(id, User.GetActor());
+        await foods.DeleteAsync(restaurantId, categoryId, foodId, User.GetActor());
         return NoContent();
     }
 
-    [HttpPost("foods/{id:int}/image")]
+    [HttpPost("{foodId:int}/image")]
     [Authorize]
     [ProducesResponseType(typeof(FoodDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<FoodDto>> UploadImage(int id, IFormFile file) =>
-        await foods.SetImageAsync(id, file, User.GetActor());
+    public async Task<ActionResult<FoodDto>> UploadImage(int restaurantId, int categoryId, int foodId, IFormFile file) =>
+        await foods.SetImageAsync(restaurantId, categoryId, foodId, file, User.GetActor());
 }

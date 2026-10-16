@@ -13,8 +13,8 @@ public static class DbInitializer
 
         if (await db.Users.AnyAsync(u => u.Role == Roles.Admin)) return;
 
-        var email = config["Seed:AdminEmail"] ?? "admin@restaurants.local";
-        var password = config["Seed:AdminPassword"] ?? "Admin123!";
+        var email = config["Seed:AdminEmail"] ?? "admin@g.com";
+        var password = config["Seed:AdminPassword"] ?? "admin";
         db.Users.Add(new User
         {
             Username = "admin",

@@ -21,26 +21,6 @@ public class UsersController(IUserService users) : ControllerBase
     [ProducesResponseType(typeof(List<UserDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<UserDto>>> GetAll() => await users.GetAllAsync();
 
-    [HttpGet("{id:int}")]
-    [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<UserDto>> Get(int id) => await users.GetAsync(id, User.GetActor());
-
-    [HttpPost]
-    [Authorize(Roles = Roles.Admin)]
-    [ProducesResponseType(typeof(UserDto), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, "application/json")]
-    public async Task<ActionResult<UserDto>> Create(CreateUserRequest request)
-    {
-        var created = await users.CreateAsync(request);
-        return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
-    }
-
-    [HttpPut("{id:int}")]
-    [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, "application/json")]
-    public async Task<ActionResult<UserDto>> Update(int id, UpdateUserRequest request) =>
-        await users.UpdateAsync(id, request, User.GetActor());
-
     [HttpDelete("{id:int}")]
     [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

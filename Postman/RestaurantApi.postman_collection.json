@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "dfd41fbe-84de-43c5-aa3c-52b5b08cd7bd",
     "name": "Restaurant API - full demo",
-    "description": "Sequential acceptance run for all 35 API operations, plus 400 and 404 checks. Uses cookie authentication with CSRF tokens, creates unique demo data and cleans it up.",
+    "description": "Sequential acceptance run for all 27 API operations, plus parent-scope, 400 and 404 checks. Uses cookie authentication with CSRF tokens, creates unique demo data and cleans it up.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -12,11 +12,11 @@
     },
     {
       "key": "adminEmail",
-      "value": "admin@restaurants.local"
+      "value": "admin@g.com"
     },
     {
       "key": "adminPassword",
-      "value": "Admin123!"
+      "value": "admin"
     }
   ],
   "event": [
@@ -42,18 +42,23 @@
         "type": "text/javascript",
         "exec": [
           "const name = pm.info.requestName;",
-          "const creates = ['Register demo user', 'Create restaurant', 'Create category', 'Create food', 'Create review', 'Create user'];",
-          "const deletes = ['Logout demo user', 'Delete review', 'Delete food', 'Delete category', 'Delete restaurant', 'Delete user', 'Delete registered demo user'];",
+          "const creates = ['Register demo user', 'Create restaurant', 'Create category', 'Create food', 'Create review'];",
+          "const deletes = ['Logout demo user', 'Delete review', 'Delete food', 'Delete category', 'Delete restaurant', 'Delete registered demo user'];",
           "let expected = 200;",
           "if (creates.includes(name)) expected = 201;",
           "if (deletes.includes(name)) expected = 204;",
           "if (name === 'Invalid restaurant payload (400)') expected = 400;",
+          "if (name === 'Wrong parent scope (404)') expected = 404;",
           "if (name === 'Missing restaurant (404)') expected = 404;",
           "pm.test(name + ' returns HTTP ' + expected, () => pm.response.to.have.status(expected));",
           "if (expected !== 204) {",
           "  pm.test(name + ' returns JSON', () => pm.expect(pm.response.headers.get('Content-Type') || '').to.match(/application\\/(problem\\+)?json/i));",
           "  const body = pm.response.json();",
           "  if (expected === 201 && name !== 'Register demo user') pm.test(name + ' includes Location', () => pm.expect(pm.response.headers.get('Location')).to.be.ok);",
+          "  if (['Create category', 'Create food', 'Create review'].includes(name)) {",
+          "    const requiredLink = name === 'Create category' ? 'menu' : name === 'Create review' ? 'reviews' : 'self';",
+          "    pm.test(name + ' returns a usable link', () => pm.expect((body._links || []).some(link => link.rel === requiredLink && (link.href || '').includes('/api/restaurants/'))).to.be.true);",
+          "  }",
           "  if (name.startsWith('Get CSRF token')) pm.collectionVariables.set('csrfToken', body.requestToken);",
           "  if (['Register demo user', 'Login demo user', 'Login admin', 'Refresh demo user token'].includes(name)) {",
           "    pm.test(name + ' does not return tokens in JSON', () => { pm.expect(body.accessToken).to.be.undefined; pm.expect(body.refreshToken).to.be.undefined; });",
@@ -70,7 +75,6 @@
           "  if (name === 'Create category') pm.collectionVariables.set('categoryId', body.id);",
           "  if (name === 'Create food') pm.collectionVariables.set('foodId', body.id);",
           "  if (name === 'Create review') pm.collectionVariables.set('reviewId', body.id);",
-          "  if (name === 'Create user') pm.collectionVariables.set('userId', body.id);",
           "}"
         ]
       }
@@ -193,57 +197,6 @@
       }
     },
     {
-      "name": "Create user",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\"username\":\"manage{{runId}}\",\"email\":\"manage{{runId}}@example.test\",\"password\":\"Manage-{{runId}}!\",\"role\":\"User\"}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": "{{baseUrl}}/api/users"
-      }
-    },
-    {
-      "name": "Get user",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/users/{{userId}}"
-      }
-    },
-    {
-      "name": "Update user",
-      "request": {
-        "method": "PUT",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\"username\":\"managed{{runId}}\",\"email\":\"managed{{runId}}@example.test\"}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": "{{baseUrl}}/api/users/{{userId}}"
-      }
-    },
-    {
       "name": "List restaurants",
       "request": {
         "method": "GET",
@@ -333,13 +286,6 @@
       }
     },
     {
-      "name": "List restaurant categories",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/restaurants/{{restaurantId}}/categories"
-      }
-    },
-    {
       "name": "Get restaurant menu",
       "request": {
         "method": "GET",
@@ -369,13 +315,6 @@
       }
     },
     {
-      "name": "Get category",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/categories/{{categoryId}}"
-      }
-    },
-    {
       "name": "Update category",
       "request": {
         "method": "PUT",
@@ -394,7 +333,7 @@
             }
           }
         },
-        "url": "{{baseUrl}}/api/categories/{{categoryId}}"
+        "url": "{{baseUrl}}/api/restaurants/{{restaurantId}}/categories/{{categoryId}}"
       }
     },
     {
@@ -416,21 +355,14 @@
             }
           }
         },
-        "url": "{{baseUrl}}/api/categories/{{categoryId}}/foods"
-      }
-    },
-    {
-      "name": "List foods by category",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/categories/{{categoryId}}/foods"
+        "url": "{{baseUrl}}/api/restaurants/{{restaurantId}}/categories/{{categoryId}}/foods"
       }
     },
     {
       "name": "Get food",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/api/foods/{{foodId}}"
+        "url": "{{baseUrl}}/api/restaurants/{{restaurantId}}/categories/{{categoryId}}/foods/{{foodId}}"
       }
     },
     {
@@ -452,7 +384,7 @@
             }
           }
         },
-        "url": "{{baseUrl}}/api/foods/{{foodId}}"
+        "url": "{{baseUrl}}/api/restaurants/{{restaurantId}}/categories/{{categoryId}}/foods/{{foodId}}"
       }
     },
     {
@@ -469,14 +401,14 @@
             }
           ]
         },
-        "url": "{{baseUrl}}/api/foods/{{foodId}}/image"
+        "url": "{{baseUrl}}/api/restaurants/{{restaurantId}}/categories/{{categoryId}}/foods/{{foodId}}/image"
       }
     },
     {
       "name": "List reviews for food",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/api/foods/{{foodId}}/reviews"
+        "url": "{{baseUrl}}/api/restaurants/{{restaurantId}}/categories/{{categoryId}}/foods/{{foodId}}/reviews"
       }
     },
     {
@@ -498,57 +430,35 @@
             }
           }
         },
-        "url": "{{baseUrl}}/api/foods/{{foodId}}/reviews"
+        "url": "{{baseUrl}}/api/restaurants/{{restaurantId}}/categories/{{categoryId}}/foods/{{foodId}}/reviews"
       }
     },
     {
-      "name": "Get review",
+      "name": "Wrong parent scope (404)",
       "request": {
         "method": "GET",
-        "url": "{{baseUrl}}/api/reviews/{{reviewId}}"
-      }
-    },
-    {
-      "name": "Update review",
-      "request": {
-        "method": "PUT",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\"rating\":4,\"comment\":\"Updated Postman demonstration review.\"}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
-        "url": "{{baseUrl}}/api/reviews/{{reviewId}}"
+        "url": "{{baseUrl}}/api/restaurants/1/categories/1/foods/{{foodId}}/reviews"
       }
     },
     {
       "name": "Delete review",
       "request": {
         "method": "DELETE",
-        "url": "{{baseUrl}}/api/reviews/{{reviewId}}"
+        "url": "{{baseUrl}}/api/restaurants/{{restaurantId}}/categories/{{categoryId}}/foods/{{foodId}}/reviews/{{reviewId}}"
       }
     },
     {
       "name": "Delete food",
       "request": {
         "method": "DELETE",
-        "url": "{{baseUrl}}/api/foods/{{foodId}}"
+        "url": "{{baseUrl}}/api/restaurants/{{restaurantId}}/categories/{{categoryId}}/foods/{{foodId}}"
       }
     },
     {
       "name": "Delete category",
       "request": {
         "method": "DELETE",
-        "url": "{{baseUrl}}/api/categories/{{categoryId}}"
+        "url": "{{baseUrl}}/api/restaurants/{{restaurantId}}/categories/{{categoryId}}"
       }
     },
     {
@@ -556,13 +466,6 @@
       "request": {
         "method": "DELETE",
         "url": "{{baseUrl}}/api/restaurants/{{restaurantId}}"
-      }
-    },
-    {
-      "name": "Delete user",
-      "request": {
-        "method": "DELETE",
-        "url": "{{baseUrl}}/api/users/{{userId}}"
       }
     },
     {

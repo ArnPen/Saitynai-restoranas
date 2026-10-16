@@ -26,7 +26,7 @@ export default function CategoryEditor({ category, onChanged, onError }) {
     const name = newName.trim();
     setRenaming(false);
     if (name && name !== category.name)
-      await run(() => api.updateCategory(category.id, { name }));
+      await run(() => api.updateCategory(category.restaurantId, category.id, { name }));
     else setNewName(category.name);
   };
 
@@ -37,14 +37,14 @@ export default function CategoryEditor({ category, onChanged, onError }) {
         message: `Delete category "${category.name}" and all its dishes?`,
       })
     )
-      run(() => api.deleteCategory(category.id));
+      run(() => api.deleteCategory(category.restaurantId, category.id));
   };
 
   const removeFood = async (food) => {
     if (
       await confirm({ title: "Delete dish", message: `Delete "${food.name}"?` })
     )
-      run(() => api.deleteFood(food.id));
+      run(() => api.deleteFood(category.restaurantId, category.id, food.id));
   };
 
   const saveFood = async (values, file, existing) => {
@@ -54,9 +54,9 @@ export default function CategoryEditor({ category, onChanged, onError }) {
       price: Number(values.price),
     };
     const saved = existing
-      ? await api.updateFood(existing.id, data)
-      : await api.createFood(category.id, data);
-    if (file) await api.uploadFoodImage(saved.id, file);
+      ? await api.updateFood(category.restaurantId, category.id, existing.id, data)
+      : await api.createFood(category.restaurantId, category.id, data);
+    if (file) await api.uploadFoodImage(category.restaurantId, category.id, saved.id, file);
     setEditingFood(null);
     setAddingFood(false);
     await onChanged();

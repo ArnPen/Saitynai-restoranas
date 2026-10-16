@@ -21,16 +21,15 @@ public static class Mappings
             Links =
             [
                 new ResourceLinkDto("self", $"/api/restaurants/{r.Id}"),
-                new ResourceLinkDto("categories", $"/api/restaurants/{r.Id}/categories"),
                 new ResourceLinkDto("menu", $"/api/restaurants/{r.Id}/menu")
             ]
         };
 
     public static CategoryDto ToDto(this MenuCategory c) =>
-        new(c.Id, c.Name, c.RestaurantId) { Links = CategoryLinks(c.Id, c.RestaurantId) };
+        new(c.Id, c.Name, c.RestaurantId) { Links = CategoryLinks(c.RestaurantId) };
 
     public static MenuCategoryDto ToMenuDto(this MenuCategory c, IEnumerable<FoodDto> foods) =>
-        new(c.Id, c.Name, c.RestaurantId, foods.ToList()) { Links = CategoryLinks(c.Id, c.RestaurantId) };
+        new(c.Id, c.Name, c.RestaurantId, foods.ToList()) { Links = CategoryLinks(c.RestaurantId) };
 
     public static FoodDto ToDto(this FoodStats s) =>
         new(s.Food.Id, s.Food.Name, s.Food.Description, s.Food.Price, s.Food.ImageUrl, s.Food.CategoryId, s.RestaurantId,
@@ -38,9 +37,9 @@ public static class Mappings
         {
             Links =
             [
-                new ResourceLinkDto("self", $"/api/foods/{s.Food.Id}"),
-                new ResourceLinkDto("category", $"/api/categories/{s.Food.CategoryId}"),
-                new ResourceLinkDto("reviews", $"/api/foods/{s.Food.Id}/reviews")
+                new ResourceLinkDto("self", $"/api/restaurants/{s.RestaurantId}/categories/{s.Food.CategoryId}/foods/{s.Food.Id}"),
+                new ResourceLinkDto("menu", $"/api/restaurants/{s.RestaurantId}/menu"),
+                new ResourceLinkDto("reviews", $"/api/restaurants/{s.RestaurantId}/categories/{s.Food.CategoryId}/foods/{s.Food.Id}/reviews")
             ]
         };
 
@@ -49,15 +48,14 @@ public static class Mappings
         {
             Links =
             [
-                new ResourceLinkDto("self", $"/api/reviews/{r.Id}"),
-                new ResourceLinkDto("food", $"/api/foods/{r.FoodId}")
+                new ResourceLinkDto("reviews", $"/api/restaurants/{r.Food.Category.RestaurantId}/categories/{r.Food.CategoryId}/foods/{r.FoodId}/reviews"),
+                new ResourceLinkDto("food", $"/api/restaurants/{r.Food.Category.RestaurantId}/categories/{r.Food.CategoryId}/foods/{r.FoodId}")
             ]
         };
 
-    private static IReadOnlyList<ResourceLinkDto> CategoryLinks(int categoryId, int restaurantId) =>
+    private static IReadOnlyList<ResourceLinkDto> CategoryLinks(int restaurantId) =>
     [
-        new ResourceLinkDto("self", $"/api/categories/{categoryId}"),
         new ResourceLinkDto("restaurant", $"/api/restaurants/{restaurantId}"),
-        new ResourceLinkDto("foods", $"/api/categories/{categoryId}/foods")
+        new ResourceLinkDto("menu", $"/api/restaurants/{restaurantId}/menu")
     ];
 }

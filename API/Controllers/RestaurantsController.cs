@@ -13,7 +13,7 @@ namespace RestaurantApi.Controllers;
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized, "application/json")]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden, "application/json")]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound, "application/json")]
-public class RestaurantsController(IRestaurantService restaurants) : ControllerBase
+public class RestaurantsController(IRestaurantService restaurants, ICategoryService categories) : ControllerBase
 {
     /// <param name="status">Omit for approved restaurants; "pending" (admin only) for restaurants awaiting approval.</param>
     [HttpGet]
@@ -39,6 +39,17 @@ public class RestaurantsController(IRestaurantService restaurants) : ControllerB
     public async Task<ActionResult<PagedResponseDto<RestaurantDto>>> GetMine([FromQuery] RestaurantListQuery query)
     {
         var result = await restaurants.GetMineAsync(User.GetActor(), query.Search, query.Sort, query.Page, query.PageSize);
+        return PagedResponseFactory.Create(result, query.Page, query.PageSize, Request);
+    }
+
+    [HttpGet("{restaurantId:int}/menu")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(PagedResponseDto<MenuCategoryDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PagedResponseDto<MenuCategoryDto>>> GetMenu(
+        int restaurantId, [FromQuery] PaginationQuery query)
+    {
+        var result = await categories.GetMenuAsync(
+            restaurantId, query.Page, query.PageSize, User.TryGetActor());
         return PagedResponseFactory.Create(result, query.Page, query.PageSize, Request);
     }
 

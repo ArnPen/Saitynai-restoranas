@@ -1,4 +1,6 @@
-const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5298";
+const BASE_URL = import.meta.env.DEV
+  ? import.meta.env.VITE_API_URL || "http://localhost:5298"
+  : "";
 const STORAGE_KEY = "session";
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS", "TRACE"]);
 
@@ -125,8 +127,11 @@ export async function request(path, options = {}) {
 }
 
 const json = (method, body) => ({ method, body });
-const pageQuery = ({ page = 1, pageSize = 20, ...filters } = {}) => {
-  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+const pageQuery = ({ page = 1, pageSize = 2, ...filters } = {}) => {
+  const query = new URLSearchParams({
+    page: String(page),
+    pageSize: String(pageSize),
+  });
   Object.entries(filters).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== "")
       query.set(key, String(value));
@@ -139,8 +144,7 @@ export const api = {
   login: (data) => request("/api/auth/login", json("POST", data)),
   logout: () => request("/api/auth/logout", { method: "POST" }),
 
-  getRestaurants: (options) =>
-    request(`/api/restaurants${pageQuery(options)}`),
+  getRestaurants: (options) => request(`/api/restaurants${pageQuery(options)}`),
   getPendingRestaurants: (options = {}) =>
     request(`/api/restaurants${pageQuery({ ...options, status: "pending" })}`),
   getMyRestaurants: (options) =>
@@ -163,27 +167,58 @@ export const api = {
     request(`/api/restaurants/${restaurantId}/menu${pageQuery(options)}`),
   createCategory: (restaurantId, data) =>
     request(`/api/restaurants/${restaurantId}/categories`, json("POST", data)),
-  updateCategory: (id, data) =>
-    request(`/api/categories/${id}`, json("PUT", data)),
-  deleteCategory: (id) =>
-    request(`/api/categories/${id}`, { method: "DELETE" }),
+  updateCategory: (restaurantId, categoryId, data) =>
+    request(
+      `/api/restaurants/${restaurantId}/categories/${categoryId}`,
+      json("PUT", data),
+    ),
+  deleteCategory: (restaurantId, categoryId) =>
+    request(`/api/restaurants/${restaurantId}/categories/${categoryId}`, {
+      method: "DELETE",
+    }),
 
-  getFood: (id) => request(`/api/foods/${id}`),
-  createFood: (categoryId, data) =>
-    request(`/api/categories/${categoryId}/foods`, json("POST", data)),
-  updateFood: (id, data) => request(`/api/foods/${id}`, json("PUT", data)),
-  deleteFood: (id) => request(`/api/foods/${id}`, { method: "DELETE" }),
-  uploadFoodImage: (id, file) => {
+  getFood: (restaurantId, categoryId, foodId) =>
+    request(
+      `/api/restaurants/${restaurantId}/categories/${categoryId}/foods/${foodId}`,
+    ),
+  createFood: (restaurantId, categoryId, data) =>
+    request(
+      `/api/restaurants/${restaurantId}/categories/${categoryId}/foods`,
+      json("POST", data),
+    ),
+  updateFood: (restaurantId, categoryId, foodId, data) =>
+    request(
+      `/api/restaurants/${restaurantId}/categories/${categoryId}/foods/${foodId}`,
+      json("PUT", data),
+    ),
+  deleteFood: (restaurantId, categoryId, foodId) =>
+    request(
+      `/api/restaurants/${restaurantId}/categories/${categoryId}/foods/${foodId}`,
+      { method: "DELETE" },
+    ),
+  uploadFoodImage: (restaurantId, categoryId, foodId, file) => {
     const form = new FormData();
     form.append("file", file);
-    return request(`/api/foods/${id}/image`, { method: "POST", form });
+    return request(
+      `/api/restaurants/${restaurantId}/categories/${categoryId}/foods/${foodId}/image`,
+      { method: "POST", form },
+    );
   },
 
-  getReviews: (foodId, options) =>
-    request(`/api/foods/${foodId}/reviews${pageQuery(options)}`),
-  createReview: (foodId, data) =>
-    request(`/api/foods/${foodId}/reviews`, json("POST", data)),
-  deleteReview: (id) => request(`/api/reviews/${id}`, { method: "DELETE" }),
+  getReviews: (restaurantId, categoryId, foodId, options) =>
+    request(
+      `/api/restaurants/${restaurantId}/categories/${categoryId}/foods/${foodId}/reviews${pageQuery(options)}`,
+    ),
+  createReview: (restaurantId, categoryId, foodId, data) =>
+    request(
+      `/api/restaurants/${restaurantId}/categories/${categoryId}/foods/${foodId}/reviews`,
+      json("POST", data),
+    ),
+  deleteReview: (restaurantId, categoryId, foodId, reviewId) =>
+    request(
+      `/api/restaurants/${restaurantId}/categories/${categoryId}/foods/${foodId}/reviews/${reviewId}`,
+      { method: "DELETE" },
+    ),
 
   getUsers: () => request("/api/users"),
   deleteUser: (id) => request(`/api/users/${id}`, { method: "DELETE" }),

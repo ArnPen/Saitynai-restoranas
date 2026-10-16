@@ -6,35 +6,26 @@ namespace RestaurantApi.Services;
 
 public interface IFoodService
 {
-    Task<PagedData<FoodDto>> GetByCategoryAsync(int categoryId, int page, int pageSize, Actor? actor);
-    Task<FoodDto> GetAsync(int id, Actor? actor);
-    Task<FoodDto> CreateAsync(int categoryId, FoodRequest request, Actor actor);
-    Task<FoodDto> UpdateAsync(int id, FoodRequest request, Actor actor);
-    Task DeleteAsync(int id, Actor actor);
-    Task<FoodDto> SetImageAsync(int id, IFormFile file, Actor actor);
+    Task<FoodDto> GetAsync(int restaurantId, int categoryId, int foodId, Actor? actor);
+    Task<FoodDto> CreateAsync(int restaurantId, int categoryId, FoodRequest request, Actor actor);
+    Task<FoodDto> UpdateAsync(int restaurantId, int categoryId, int foodId, FoodRequest request, Actor actor);
+    Task DeleteAsync(int restaurantId, int categoryId, int foodId, Actor actor);
+    Task<FoodDto> SetImageAsync(int restaurantId, int categoryId, int foodId, IFormFile file, Actor actor);
 }
 
 public class FoodService(IFoodRepository foods, ICategoryRepository categories, IReviewRepository reviews, IImageService images) : IFoodService
 {
-    public async Task<PagedData<FoodDto>> GetByCategoryAsync(int categoryId, int page, int pageSize, Actor? actor)
+    public async Task<FoodDto> GetAsync(int restaurantId, int categoryId, int foodId, Actor? actor)
     {
-        var category = await categories.GetByIdAsync(categoryId);
-        if (category is null || !Access.CanView(category.Restaurant, actor)) throw ApiException.NotFound("Category not found.");
-        var result = await foods.GetByCategoryAsync(categoryId, page, pageSize);
-        return new PagedData<FoodDto>(result.Items.Select(f => f.ToDto()).ToList(), result.TotalItems);
+        var food = await GetFoodInScopeAsync(restaurantId, categoryId, foodId);
+        if (!Access.CanView(food.Category.Restaurant, actor)) throw ApiException.NotFound("Food not found.");
+        var result = (await foods.GetStatsAsync(foodId))!.ToDto();
+        return actor is null ? result : result with { HasReviewed = await reviews.ExistsAsync(foodId, actor.Id) };
     }
 
-    public async Task<FoodDto> GetAsync(int id, Actor? actor)
+    public async Task<FoodDto> CreateAsync(int restaurantId, int categoryId, FoodRequest request, Actor actor)
     {
-        var food = await foods.GetByIdAsync(id);
-        if (food is null || !Access.CanView(food.Category.Restaurant, actor)) throw ApiException.NotFound("Food not found.");
-        var result = (await foods.GetStatsAsync(id))!.ToDto();
-        return actor is null ? result : result with { HasReviewed = await reviews.ExistsAsync(id, actor.Id) };
-    }
-
-    public async Task<FoodDto> CreateAsync(int categoryId, FoodRequest request, Actor actor)
-    {
-        var category = await categories.GetByIdAsync(categoryId) ?? throw ApiException.NotFound("Category not found.");
+        var category = await GetCategoryInScopeAsync(restaurantId, categoryId);
         Access.EnsureCanManage(category.Restaurant, actor);
         var food = new Food
         {
@@ -47,37 +38,55 @@ public class FoodService(IFoodRepository foods, ICategoryRepository categories, 
         return (await foods.GetStatsAsync(food.Id))!.ToDto();
     }
 
-    public async Task<FoodDto> UpdateAsync(int id, FoodRequest request, Actor actor)
+    public async Task<FoodDto> UpdateAsync(
+        int restaurantId, int categoryId, int foodId, FoodRequest request, Actor actor)
     {
-        var food = await GetManageableAsync(id, actor);
+        var food = await GetManageableAsync(restaurantId, categoryId, foodId, actor);
         food.Name = request.Name.Trim();
         food.Description = request.Description.Trim();
         food.Price = request.Price;
         await foods.SaveAsync();
-        return (await foods.GetStatsAsync(id))!.ToDto();
+        return (await foods.GetStatsAsync(foodId))!.ToDto();
     }
 
-    public async Task DeleteAsync(int id, Actor actor)
+    public async Task DeleteAsync(int restaurantId, int categoryId, int foodId, Actor actor)
     {
-        var food = await GetManageableAsync(id, actor);
+        var food = await GetManageableAsync(restaurantId, categoryId, foodId, actor);
         await foods.DeleteAsync(food);
         images.Delete(food.ImageUrl);
     }
 
-    public async Task<FoodDto> SetImageAsync(int id, IFormFile file, Actor actor)
+    public async Task<FoodDto> SetImageAsync(
+        int restaurantId, int categoryId, int foodId, IFormFile file, Actor actor)
     {
-        var food = await GetManageableAsync(id, actor);
+        var food = await GetManageableAsync(restaurantId, categoryId, foodId, actor);
         var old = food.ImageUrl;
         food.ImageUrl = await images.SaveAsync(file);
         await foods.SaveAsync();
         images.Delete(old);
-        return (await foods.GetStatsAsync(id))!.ToDto();
+        return (await foods.GetStatsAsync(foodId))!.ToDto();
     }
 
-    private async Task<Food> GetManageableAsync(int id, Actor actor)
+    private async Task<Food> GetManageableAsync(int restaurantId, int categoryId, int foodId, Actor actor)
     {
-        var food = await foods.GetByIdAsync(id) ?? throw ApiException.NotFound("Food not found.");
+        var food = await GetFoodInScopeAsync(restaurantId, categoryId, foodId);
         Access.EnsureCanManage(food.Category.Restaurant, actor);
+        return food;
+    }
+
+    private async Task<MenuCategory> GetCategoryInScopeAsync(int restaurantId, int categoryId)
+    {
+        var category = await categories.GetByIdAsync(categoryId);
+        if (category is null || category.RestaurantId != restaurantId)
+            throw ApiException.NotFound("Category not found.");
+        return category;
+    }
+
+    private async Task<Food> GetFoodInScopeAsync(int restaurantId, int categoryId, int foodId)
+    {
+        var food = await foods.GetByIdAsync(foodId);
+        if (food is null || food.CategoryId != categoryId || food.Category.RestaurantId != restaurantId)
+            throw ApiException.NotFound("Food not found.");
         return food;
     }
 }

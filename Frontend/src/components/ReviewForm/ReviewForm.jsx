@@ -4,7 +4,7 @@ import { Send } from "lucide-react";
 import StarRating from "../StarRating/StarRating";
 import "./ReviewForm.css";
 
-export default function ReviewForm({ foodId, onCreated }) {
+export default function ReviewForm({ restaurantId, categoryId, foodId, onCreated }) {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [error, setError] = useState("");
@@ -16,7 +16,7 @@ export default function ReviewForm({ foodId, onCreated }) {
     setBusy(true);
     setError("");
     try {
-      await api.createReview(foodId, { rating, comment });
+      await api.createReview(restaurantId, categoryId, foodId, { rating, comment });
       setRating(0);
       setComment("");
       onCreated();

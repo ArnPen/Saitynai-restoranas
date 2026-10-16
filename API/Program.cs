@@ -139,6 +139,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseMiddleware<CsrfProtectionMiddleware>();
 app.MapControllers();
+app.MapFallbackToFile("index.html");
 
 await DbInitializer.InitializeAsync(app.Services, app.Configuration);
 

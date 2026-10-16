@@ -7,7 +7,6 @@ namespace RestaurantApi.Repositories;
 
 public interface IFoodRepository
 {
-    Task<PagedData<FoodStats>> GetByCategoryAsync(int categoryId, int page, int pageSize);
     Task<List<FoodStats>> GetByRestaurantAsync(int restaurantId);
     Task<FoodStats?> GetStatsAsync(int id);
     Task<Food?> GetByIdAsync(int id);
@@ -26,9 +25,6 @@ public class FoodRepository(AppDbContext db) : IFoodRepository
             AverageRating = f.Reviews.Average(r => (double?)r.Rating) ?? 0,
             ReviewCount = f.Reviews.Count
         });
-
-    public Task<PagedData<FoodStats>> GetByCategoryAsync(int categoryId, int page, int pageSize) =>
-        Stats(db.Foods.Where(f => f.CategoryId == categoryId)).ToPagedDataAsync(page, pageSize);
 
     public Task<List<FoodStats>> GetByRestaurantAsync(int restaurantId) =>
         Stats(db.Foods.Where(f => f.Category.RestaurantId == restaurantId)).ToListAsync();

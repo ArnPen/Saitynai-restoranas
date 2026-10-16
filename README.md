@@ -29,7 +29,7 @@ Requirements: .NET 10 SDK and PostgreSQL.
    dotnet run --project API\RestaurantApi.csproj
    ```
 
-   The launch profile listens on `http://localhost:5298` and opens Swagger UI. Use the seeded admin account `admin@restaurants.local` / `Admin123!`; demo users `anna@example.com`, `john@example.com` and `maria@example.com` use `User123!`.
+   The launch profile listens on `http://localhost:5298` and opens Swagger UI. Demo logins: `admin@g.com` / `admin` (Admin), `anna@g.com` / `anna` and `john@g.com` / `john` (restaurant owners), `maria@g.com` / `maria` (User). These intentionally simple credentials are for local demos only.
 
 ## API documentation and responses
 
@@ -37,9 +37,10 @@ Requirements: .NET 10 SDK and PostgreSQL.
 - OpenAPI JSON: <http://localhost:5298/swagger/v1/swagger.json>
 - ASP.NET Core OpenAPI JSON: <http://localhost:5298/openapi/v1.json>
 
-OpenAPI lists all 35 controller operations, request/response schemas and documented success/error codes. Responses use JSON (`application/json`); model validation errors use `application/problem+json`.
+OpenAPI lists all 27 controller operations, request/response schemas and documented success/error codes. Responses use JSON (`application/json`); model validation errors use `application/problem+json`.
 
 - Domain collection endpoints support `page` (default `1`) and `pageSize` (default `20`, maximum `100`). Restaurant lists also accept `search` and `sort` (`name`, `nameDesc` or `newest`); the existing `status=pending` filter is preserved in pagination links.
+- Nested food and review resources use a consistent scope: `/api/restaurants/{restaurantId}/categories/{categoryId}/foods/{foodId}/reviews`. Every supplied parent ID is checked against its child; a mismatched path returns `404`.
 - Paginated responses contain `items`, `page`, `pageSize`, `totalItems`, `totalPages` and `_links` (`first`, `prev`, `self`, `next`, `last` where applicable). Restaurant, category, food and review representations also include `_links` to themselves and related resources.
 - Resource create operations return `201 Created` with a `Location` header; account registration returns `201 Created` with the created user profile and sets authentication cookies.
 - Successful updates and reads return `200 OK`.
@@ -55,9 +56,11 @@ For CSRF protection, cookie-authenticated clients fetch `GET /api/auth/csrf` and
 
 ## Fast API demonstration
 
-Import [`Postman/RestaurantApi.postman_collection.json`](./Postman/RestaurantApi.postman_collection.json) into Postman and run the collection sequentially with its cookie jar enabled. It fetches CSRF tokens, exercises all 35 API operations using authentication cookies, and checks response status and JSON media types, plus invalid-payload (`400`) and missing-resource (`404`) cases. It creates uniquely named demo resources and removes them at the end.
+The sample [`DB dump/db dump.txt`](./DB%20dump/db%20dump.txt) contains 5 restaurants, 9 categories, 13 foods and 10 reviews, with meaningful data linked through the hierarchy.
 
-Set the collection variables `baseUrl`, `adminEmail` and `adminPassword` if your local values differ. For the two image-upload requests, select [`Postman/demo.png`](./Postman/demo.png) as the `file` form-data source if Postman did not retain the file path after import. Run the collection against the sample database and its seeded admin account.
+Import [`Postman/RestaurantApi.postman_collection.json`](./Postman/RestaurantApi.postman_collection.json) into Postman and run the collection sequentially with its cookie jar enabled against the sample database. It fetches CSRF tokens, exercises all 27 API operations using authentication cookies, and checks response status and JSON media types, including mismatched-parent and missing-resource (`404`) cases and an invalid-payload (`400`) case. It creates uniquely named demo resources and removes them at the end.
+
+Set the collection variables `baseUrl`, `adminEmail` and `adminPassword` if your local values differ (defaults: `admin@g.com` / `admin`). For the two image-upload requests, select [`Postman/demo.png`](./Postman/demo.png) as the `file` form-data source if Postman did not retain the file path after import. Run the collection against the sample database and its seeded admin account.
 
 ## Git
 

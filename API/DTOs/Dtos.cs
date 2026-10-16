@@ -22,21 +22,6 @@ public record CsrfTokenResponse(string RequestToken);
 
 public record UserDto(int Id, string Username, string Email, string Role, DateTime CreatedAt);
 
-public record CreateUserRequest
-{
-    [Required, StringLength(50, MinimumLength = 3)] public string Username { get; init; } = "";
-    [Required, EmailAddress, StringLength(255)] public string Email { get; init; } = "";
-    [Required, StringLength(100, MinimumLength = 8)] public string Password { get; init; } = "";
-    [Required] public string Role { get; init; } = "User";
-}
-
-public record UpdateUserRequest
-{
-    [Required, StringLength(50, MinimumLength = 3)] public string Username { get; init; } = "";
-    [Required, EmailAddress, StringLength(255)] public string Email { get; init; } = "";
-    public string? Role { get; init; }
-}
-
 public record RestaurantRequest
 {
     [Required, StringLength(100)] public string Name { get; init; } = "";

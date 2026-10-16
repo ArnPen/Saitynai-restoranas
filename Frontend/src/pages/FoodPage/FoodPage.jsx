@@ -12,7 +12,7 @@ import PaginationControls from "../../components/PaginationControls/PaginationCo
 import "./FoodPage.css";
 
 export default function FoodPage() {
-  const { id } = useParams();
+  const { restaurantId, categoryId, foodId } = useParams();
   const { user, isAdmin } = useAuth();
   const confirm = useConfirm();
   const [food, setFood] = useState(null);
@@ -21,13 +21,16 @@ export default function FoodPage() {
 
   const load = useCallback(async () => {
     try {
-      const [f, r] = await Promise.all([api.getFood(id), api.getReviews(id)]);
+      const [f, r] = await Promise.all([
+        api.getFood(restaurantId, categoryId, foodId),
+        api.getReviews(restaurantId, categoryId, foodId),
+      ]);
       setFood(f);
       setReviewPage(r);
     } catch (e) {
       setError(e.message);
     }
-  }, [id]);
+  }, [restaurantId, categoryId, foodId]);
   const navigateReviewPage = async (href) => {
     try {
       setError("");
@@ -51,7 +54,7 @@ export default function FoodPage() {
     )
       return;
     try {
-      await api.deleteReview(review.id);
+      await api.deleteReview(restaurantId, categoryId, foodId, review.id);
       await load();
     } catch (e) {
       setError(e.message);
@@ -92,7 +95,12 @@ export default function FoodPage() {
         </p>
       )}
       {user && !alreadyReviewed && (
-        <ReviewForm foodId={food.id} onCreated={load} />
+        <ReviewForm
+          restaurantId={restaurantId}
+          categoryId={categoryId}
+          foodId={food.id}
+          onCreated={load}
+        />
       )}
       {alreadyReviewed && (
         <p className="muted">You have already reviewed this dish.</p>

@@ -20,7 +20,10 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/restaurants/:id" element={<RestaurantPage />} />
-          <Route path="/foods/:id" element={<FoodPage />} />
+          <Route
+            path="/restaurants/:restaurantId/categories/:categoryId/foods/:foodId"
+            element={<FoodPage />}
+          />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route

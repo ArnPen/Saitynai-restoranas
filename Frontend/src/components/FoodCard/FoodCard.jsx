@@ -5,7 +5,10 @@ import "./FoodCard.css";
 
 export default function FoodCard({ food }) {
   return (
-    <Link to={`/foods/${food.id}`} className="food-card">
+    <Link
+      to={`/restaurants/${food.restaurantId}/categories/${food.categoryId}/foods/${food.id}`}
+      className="food-card"
+    >
       <Img src={food.imageUrl} alt={food.name} className="food-card-img" />
       <div className="food-card-body">
         <h3>{food.name}</h3>
