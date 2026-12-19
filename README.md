@@ -114,21 +114,10 @@ Sistemos administratorius prižiūri sistemos turinį ir naudotojus. Jis tvirtin
 
 ## 4. Išvados
 
-**Pasiekti rezultatai**
-
-- Sukurta veikianti dviejų dalių sistema: REST API su 27 operacijomis ir React klientas, apimantys visus 1.3 skyriuje išvardytus funkcinius reikalavimus (F1–F19).
-- Atskirtos atsakomybės: valdikliai, paslaugos ir saugyklos. Teisių taisyklės (`Access`) sutelktos vienoje vietoje, todėl jos vienodai taikomos visiems resursams.
-- Autentifikacija atlikta saugiau nei įprastas „JWT `localStorage`“ sprendimas: raktai tik `HttpOnly` slapukuose, įdiegta CSRF apsauga ir atnaujinimo raktų rotacija su pakartotinio panaudojimo aptikimu.
-- API nuoseklus: vienodas klaidų formatas, vieningas puslapiavimas, HATEOAS tipo `_links`, užklausų keliuose tikrinama visa tėvinių resursų grandinė (neteisinga kombinacija grąžina `404`).
-- Sąsaja pritaikyta mobiliesiems ir suprojektuota iš anksto parengtų wireframe.
-- API galima greitai patikrinti Postman kolekcija (visos 27 operacijos, klaidų atvejai, savaime išsivalo sukurtus duomenis).
-
-**Žinomi apribojimai ir galimi patobulinimai**
-
-- Duomenų bazė kuriama per `EnsureCreated`, migracijų nėra, todėl schemos keitimas paleistoje sistemoje reikalautų rankinio darbo.
-- Nuotraukos saugomos serverio failų sistemoje. Naudojant kelis serverio egzempliorius, reikėtų bendros saugyklos (pvz., objektų saugyklos).
-- Automatiniai testai aprėpia tik API per Postman ir klientinę puslapiavimo logiką. Verslo logikos vienetinių testų ir kliento komponentų testų nėra.
-- Nėra apribojimo prisijungimo bandymų skaičiui (rate limiting).
-- Atsiliepimai neredaguojami (galima tik ištrinti ir parašyti iš naujo).
-- Nėra el. pašto patvirtinimo ir slaptažodžio atkūrimo.
-- Numatyti pavyzdiniai administratoriaus prisijungimo duomenys (`admin@g.com` / `admin`) tinka tik demonstracijai ir gamyboje turi būti pakeisti per konfigūraciją (`Seed:*`, `Jwt:Key`).
+- Sukurti restorano taikomosios srities objektai kuriuos galima susieti hierarchiškai: restoranas-kategorija-patiekalas-atsiliepimas.
+- Sistema sukurta taikant REST semantikas atskiriant vartotojo dalį nuo serverio ir sudarant standartizuotas bendravimo sąsajas tarp jų duomenų valdymui/apsikeitimui. Taip pat realizuoti hierarchiniai metodai ir panaudotas HATEOAS atsakant į užklausas.
+- Serverio dokumentacija laikoma atskirame faile api-spec.yaml faile, sugeneruota naudojant OpenAPI.
+- Sėkmingai įgyvendinta autentifikacija ir autorizacija naudojant JWT, valdymas atskirtas rolėmis ir skirtingomis rolių teisėmis.
+- Sukurta grąfinė sąsaja naudojant REACT, serveris naudojant c# .NET ir postgreSQL duomabazė.
+- Automatiniems testams buvo naudojamas Postman įrankis, rankiniems Swagger.
+- Projektas patalpintas ir pasiekiamas saityne naudojant Azure debesų technologijos.
