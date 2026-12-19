@@ -15,11 +15,13 @@ Restoranų, jų meniu, patiekalų ir atsiliepimų valdymo sistema. Sudaro ASP.NE
 
 ### 1.1. Sistemos paskirtis
 
-Žmonės nori greitai rasti restoraną, peržiūrėti jo meniu ir sužinoti, kaip kiti vertina konkretų patiekalą. Restoranų savininkai nori patys skelbti ir atnaujinti savo meniu. Sistema šias dvi puses sujungia vienoje vietoje:
+Projekto tikslas – palengvinti restorano lankytojų patirtį ir supaprastinti restoranų bei jų siūlomų patiekalų pasirinkimo procesą.
 
-- lankytojai naršo patvirtintus restoranus, filtruoja meniu pagal kainą ir vertinimus, skaito atsiliepimus apie **kiekvieną patiekalą** (ne tik apie restoraną);
-- registruoti naudotojai rašo patiekalų atsiliepimus ir kuria savo restoranus;
-- administratorius tvirtina naujus restoranus ir šalina netinkamą turinį bei naudotojus, todėl viešas katalogas išlieka patikimas.
+Veikimo principas – kuriamą sistemą sudaro dvi pagrindinės dalys: internetinė aplikacija, kuria naudojasi restoranų savininkai, klientai ir administratoriai, bei aplikacijų programavimo sąsaja (REST API), užtikrinanti duomenų apsikeitimą tarp naudotojo sąsajos ir duomenų bazės.
+
+Restorano atstovas, norėdamas valdyti savo įstaigos informaciją, prisiregistruoja prie internetinės aplikacijos, kurioje gali sukurti restorano profilį, pateikti jo informaciją bei nuotrauką. Taip pat jis gali kurti ir redaguoti virtualų meniu, sudaryti patiekalų kategorijas, pridėti patiekalus, jų aprašymus, kainas ir nuotraukas. Nauji restoranai turi būti patvirtinti sistemos administratoriaus prieš jiems tampant viešai matomais.
+Klientas gali naršyti patvirtintų restoranų sąrašą, ieškoti restoranų pagal pavadinimą ar adresą, peržiūrėti jų meniu, filtruoti patiekalus pagal kainą bei įvertinimus. Taip pat klientas gali peržiūrėti patiekalų įvertinimus ir kitų lankytojų atsiliepimus bei, prisiregistravęs prie sistemos, pats rašyti atsiliepimus ir vertinti patiekalus.
+Sistemos administratorius prižiūri sistemos turinį ir naudotojus. Jis tvirtina arba atmeta naujų restoranų registracijas, gali valdyti restoranų informaciją, šalinti netinkamus atsiliepimus bei naudotojų paskyras.
 
 ### 1.2. Naudotojų rolės
 
