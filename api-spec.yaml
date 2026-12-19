@@ -1,0 +1,1295 @@
+openapi: 3.0.3
+info:
+  title: Restaurant API
+  version: v1
+  description: |
+    REST API restoranų, jų meniu, patiekalų, atsiliepimų ir naudotojų valdymui.
+
+    **Autentifikacija.** Prieigos JWT perduodamas `HttpOnly` slapuku `restaurant_access`
+    (arba antraštėje `Authorization: Bearer <jwt>` ne naršyklės klientams).
+
+    **CSRF.** Naudojant slapukus, visoms `POST`, `PUT`, `DELETE` užklausoms reikia antraštės
+    `X-CSRF-TOKEN`, kurios reikšmė gaunama iš `GET /api/auth/csrf`. Naudojant `Bearer`
+    antraštę CSRF raktas nereikalingas. Trūkstant rakto grąžinama `400`.
+
+    **Puslapiavimas.** Sąrašų užklausos priima `page` (≥ 1, numatyta 1) ir `pageSize`
+    (1–100, numatyta 20). Atsakyme grąžinamos `first`, `self`, `last` ir, kai taikoma,
+    `prev` bei `next` nuorodos.
+servers:
+  - url: http://localhost:5298
+    description: Vietinė kūrimo aplinka
+tags:
+  - name: Auth
+    description: Registracija, prisijungimas, sesijos valdymas
+  - name: Restaurants
+    description: Restoranai
+  - name: Categories
+    description: Meniu kategorijos
+  - name: Foods
+    description: Patiekalai
+  - name: Reviews
+    description: Patiekalų atsiliepimai
+  - name: Users
+    description: Naudotojų administravimas
+
+paths:
+  /api/auth/csrf:
+    get:
+      tags: [Auth]
+      summary: Gauti CSRF raktą
+      description: Grąžina raktą antraštei `X-CSRF-TOKEN` ir nustato `restaurant_csrf` slapuką.
+      operationId: getCsrfToken
+      security: []
+      responses:
+        '200':
+          description: Raktas išduotas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CsrfTokenResponse' }
+              example:
+                requestToken: CfDJ8Nf-example-token
+
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Registruotis
+      description: Sukuria paskyrą ir nustato prisijungimo slapukus. Tokenai JSON atsakyme negrąžinami.
+      operationId: register
+      security:
+        - csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+            example:
+              username: petras
+              email: petras@example.com
+              password: slaptazodis1
+      responses:
+        '201':
+          description: Paskyra sukurta, nustatyti slapukai `restaurant_access` ir `restaurant_refresh`
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDto' }
+              example:
+                id: 5
+                username: petras
+                email: petras@example.com
+                role: User
+                createdAt: '2026-12-19T13:00:00Z'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409':
+          description: El. paštas arba naudotojo vardas jau naudojamas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+              example:
+                status: 409
+                title: A user with this email or username already exists.
+                detail: A user with this email or username already exists.
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Prisijungti
+      operationId: login
+      security:
+        - csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+            example:
+              email: anna@g.com
+              password: anna
+      responses:
+        '200':
+          description: Prisijungta, nustatyti slapukai
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDto' }
+              example:
+                id: 2
+                username: anna
+                email: anna@g.com
+                role: User
+                createdAt: '2026-09-01T10:05:00Z'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401':
+          description: Neteisingas el. paštas arba slaptažodis
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+              example:
+                status: 401
+                title: Invalid email or password.
+                detail: Invalid email or password.
+
+  /api/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Atnaujinti sesiją
+      description: |
+        Naudoja slapuką `restaurant_refresh`. Atnaujinimo raktas vienkartinis: sėkmingai
+        panaudojus jis atšaukiamas ir išduodama nauja pora. Pakartotinai panaudojus jau
+        atšauktą raktą, atšaukiami visi naudotojo raktai.
+      operationId: refresh
+      security:
+        - csrfHeader: []
+      responses:
+        '200':
+          description: Išduoti nauji slapukai
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserDto' }
+              example:
+                id: 2
+                username: anna
+                email: anna@g.com
+                role: User
+                createdAt: '2026-09-01T10:05:00Z'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401':
+          description: Slapuko nėra, raktas neteisingas, pasibaigęs arba jau panaudotas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+              example:
+                status: 401
+                title: Refresh token is missing.
+                detail: Refresh token is missing.
+
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Atsijungti
+      description: Atšaukia atnaujinimo raktą ir pašalina slapukus. Veikia ir tada, kai slapuko nėra.
+      operationId: logout
+      security:
+        - csrfHeader: []
+      responses:
+        '204':
+          description: Atsijungta
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /api/restaurants:
+    get:
+      tags: [Restaurants]
+      summary: Restoranų sąrašas
+      description: Pagal nutylėjimą grąžina patvirtintus restoranus. `status=pending` leidžiamas tik administratoriui.
+      operationId: listRestaurants
+      security:
+        - {}
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          description: Tik reikšmė `pending` (administratoriui) – laukiantys patvirtinimo.
+          schema: { type: string, enum: [pending] }
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Sort'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Restoranų puslapis
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RestaurantPage' }
+              example:
+                items:
+                  - id: 1
+                    name: Bella Italia
+                    description: Traditional Italian kitchen with wood-fired pizza and homemade pasta.
+                    address: Laisves al. 10, Kaunas
+                    imageUrl: https://picsum.photos/seed/bella-italia/600/400
+                    isApproved: true
+                    ownerId: 2
+                    createdAt: '2026-09-02T09:00:00Z'
+                    _links:
+                      - { rel: self, href: /api/restaurants/1, method: GET }
+                      - { rel: menu, href: /api/restaurants/1/menu, method: GET }
+                page: 1
+                pageSize: 2
+                totalItems: 1
+                totalPages: 1
+                _links:
+                  - { rel: first, href: '/api/restaurants?search=pizza&sort=newest&page=1&pageSize=2', method: GET }
+                  - { rel: self, href: '/api/restaurants?search=pizza&sort=newest&page=1&pageSize=2', method: GET }
+                  - { rel: last, href: '/api/restaurants?search=pizza&sort=newest&page=1&pageSize=2', method: GET }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Restaurants]
+      summary: Sukurti restoraną
+      description: Ne administratoriaus sukurtas restoranas laukia patvirtinimo (`isApproved=false`).
+      operationId: createRestaurant
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RestaurantRequest' }
+            example:
+              name: Green Garden
+              description: Plant-based dishes.
+              address: Gedimino g. 3, Kaunas
+      responses:
+        '201':
+          description: Restoranas sukurtas
+          headers:
+            Location:
+              description: Sukurto restorano adresas
+              schema: { type: string, example: /api/restaurants/6 }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RestaurantDto' }
+              example:
+                id: 6
+                name: Green Garden
+                description: Plant-based dishes.
+                address: Gedimino g. 3, Kaunas
+                imageUrl: null
+                isApproved: false
+                ownerId: 3
+                createdAt: '2026-12-19T13:05:00Z'
+                _links:
+                  - { rel: self, href: /api/restaurants/6, method: GET }
+                  - { rel: menu, href: /api/restaurants/6/menu, method: GET }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/restaurants/mine:
+    get:
+      tags: [Restaurants]
+      summary: Mano restoranai
+      description: Prisijungusio naudotojo restoranai, įskaitant nepatvirtintus.
+      operationId: listMyRestaurants
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Sort'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Restoranų puslapis
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RestaurantPage' }
+              example:
+                items:
+                  - id: 6
+                    name: Green Garden
+                    description: Plant-based dishes.
+                    address: Gedimino g. 3, Kaunas
+                    imageUrl: null
+                    isApproved: false
+                    ownerId: 3
+                    createdAt: '2026-12-19T13:05:00Z'
+                    _links:
+                      - { rel: self, href: /api/restaurants/6, method: GET }
+                      - { rel: menu, href: /api/restaurants/6/menu, method: GET }
+                page: 1
+                pageSize: 20
+                totalItems: 1
+                totalPages: 1
+                _links:
+                  - { rel: first, href: '/api/restaurants/mine?page=1&pageSize=20', method: GET }
+                  - { rel: self, href: '/api/restaurants/mine?page=1&pageSize=20', method: GET }
+                  - { rel: last, href: '/api/restaurants/mine?page=1&pageSize=20', method: GET }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/restaurants/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Restaurants]
+      summary: Gauti restoraną
+      description: Nepatvirtintą restoraną mato tik savininkas ir administratorius, kitiems grąžinama `404`.
+      operationId: getRestaurant
+      security:
+        - {}
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Restoranas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RestaurantDto' }
+              example:
+                id: 1
+                name: Bella Italia
+                description: Traditional Italian kitchen with wood-fired pizza and homemade pasta.
+                address: Laisves al. 10, Kaunas
+                imageUrl: https://picsum.photos/seed/bella-italia/600/400
+                isApproved: true
+                ownerId: 2
+                createdAt: '2026-09-02T09:00:00Z'
+                _links:
+                  - { rel: self, href: /api/restaurants/1, method: GET }
+                  - { rel: menu, href: /api/restaurants/1/menu, method: GET }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Restaurants]
+      summary: Atnaujinti restoraną
+      operationId: updateRestaurant
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RestaurantRequest' }
+            example:
+              name: Green Garden Bistro
+              description: Vegan bistro.
+              address: Gedimino g. 3, Kaunas
+      responses:
+        '200':
+          description: Restoranas atnaujintas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RestaurantDto' }
+              example:
+                id: 6
+                name: Green Garden Bistro
+                description: Vegan bistro.
+                address: Gedimino g. 3, Kaunas
+                imageUrl: null
+                isApproved: false
+                ownerId: 3
+                createdAt: '2026-12-19T13:05:00Z'
+                _links:
+                  - { rel: self, href: /api/restaurants/6, method: GET }
+                  - { rel: menu, href: /api/restaurants/6/menu, method: GET }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Restaurants]
+      summary: Ištrinti restoraną
+      description: Kartu ištrinami kategorijos, patiekalai, atsiliepimai ir nuotrauka.
+      operationId: deleteRestaurant
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Ištrinta
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/restaurants/{id}/approve:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Restaurants]
+      summary: Patvirtinti restoraną
+      description: Tik administratoriui.
+      operationId: approveRestaurant
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Restoranas patvirtintas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RestaurantDto' }
+              example:
+                id: 4
+                name: Green Garden
+                description: Plant-based dishes and fresh salads.
+                address: Gedimino g. 3, Kaunas
+                imageUrl: https://picsum.photos/seed/green-garden/600/400
+                isApproved: true
+                ownerId: 3
+                createdAt: '2026-09-04T08:00:00Z'
+                _links:
+                  - { rel: self, href: /api/restaurants/4, method: GET }
+                  - { rel: menu, href: /api/restaurants/4/menu, method: GET }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/restaurants/{id}/image:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Restaurants]
+      summary: Įkelti restorano nuotrauką
+      description: Leidžiami formatai jpg, jpeg, png, webp, gif, iki 5 MB. Ankstesnė nuotrauka pašalinama.
+      operationId: uploadRestaurantImage
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/ImageUpload' }
+      responses:
+        '200':
+          description: Nuotrauka įkelta
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RestaurantDto' }
+              example:
+                id: 1
+                name: Bella Italia
+                description: Traditional Italian kitchen with wood-fired pizza and homemade pasta.
+                address: Laisves al. 10, Kaunas
+                imageUrl: /uploads/3f2b1c0d9e8a4f6b8c7d6e5f4a3b2c1d.png
+                isApproved: true
+                ownerId: 2
+                createdAt: '2026-09-02T09:00:00Z'
+                _links:
+                  - { rel: self, href: /api/restaurants/1, method: GET }
+                  - { rel: menu, href: /api/restaurants/1/menu, method: GET }
+        '400':
+          description: Tuščias failas, didesnis nei 5 MB, netinkamas formatas arba trūksta CSRF rakto
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+              example:
+                status: 400
+                title: Only jpg, png, webp and gif images are allowed.
+                detail: Only jpg, png, webp and gif images are allowed.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/restaurants/{restaurantId}/menu:
+    parameters:
+      - $ref: '#/components/parameters/RestaurantId'
+    get:
+      tags: [Restaurants]
+      summary: Restorano meniu
+      description: Puslapiuojamos kategorijos, kiekviena su savo patiekalais.
+      operationId: getMenu
+      security:
+        - {}
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Meniu puslapis
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MenuPage' }
+              example:
+                items:
+                  - id: 1
+                    name: Pizza
+                    restaurantId: 1
+                    foods:
+                      - id: 1
+                        name: Margherita Pizza
+                        description: Tomato sauce, fresh mozzarella and basil on a thin crispy crust.
+                        price: 8.5
+                        imageUrl: https://picsum.photos/seed/margherita/600/400
+                        categoryId: 1
+                        restaurantId: 1
+                        averageRating: 4.5
+                        reviewCount: 2
+                        hasReviewed: false
+                        _links:
+                          - { rel: self, href: /api/restaurants/1/categories/1/foods/1, method: GET }
+                          - { rel: menu, href: /api/restaurants/1/menu, method: GET }
+                          - { rel: reviews, href: /api/restaurants/1/categories/1/foods/1/reviews, method: GET }
+                    _links:
+                      - { rel: restaurant, href: /api/restaurants/1, method: GET }
+                      - { rel: menu, href: /api/restaurants/1/menu, method: GET }
+                page: 1
+                pageSize: 20
+                totalItems: 1
+                totalPages: 1
+                _links:
+                  - { rel: first, href: '/api/restaurants/1/menu?page=1&pageSize=20', method: GET }
+                  - { rel: self, href: '/api/restaurants/1/menu?page=1&pageSize=20', method: GET }
+                  - { rel: last, href: '/api/restaurants/1/menu?page=1&pageSize=20', method: GET }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/restaurants/{restaurantId}/categories:
+    parameters:
+      - $ref: '#/components/parameters/RestaurantId'
+    post:
+      tags: [Categories]
+      summary: Sukurti kategoriją
+      operationId: createCategory
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryRequest' }
+            example:
+              name: Starters
+      responses:
+        '201':
+          description: Kategorija sukurta
+          headers:
+            Location:
+              description: Restorano meniu adresas
+              schema: { type: string, example: /api/restaurants/1/menu }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CategoryDto' }
+              example:
+                id: 10
+                name: Starters
+                restaurantId: 1
+                _links:
+                  - { rel: restaurant, href: /api/restaurants/1, method: GET }
+                  - { rel: menu, href: /api/restaurants/1/menu, method: GET }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/restaurants/{restaurantId}/categories/{categoryId}:
+    parameters:
+      - $ref: '#/components/parameters/RestaurantId'
+      - $ref: '#/components/parameters/CategoryId'
+    put:
+      tags: [Categories]
+      summary: Pervadinti kategoriją
+      operationId: updateCategory
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryRequest' }
+            example:
+              name: Appetizers
+      responses:
+        '200':
+          description: Kategorija atnaujinta
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CategoryDto' }
+              example:
+                id: 10
+                name: Appetizers
+                restaurantId: 1
+                _links:
+                  - { rel: restaurant, href: /api/restaurants/1, method: GET }
+                  - { rel: menu, href: /api/restaurants/1/menu, method: GET }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Categories]
+      summary: Ištrinti kategoriją
+      description: Kartu ištrinami patiekalai ir jų atsiliepimai.
+      operationId: deleteCategory
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Ištrinta
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/restaurants/{restaurantId}/categories/{categoryId}/foods:
+    parameters:
+      - $ref: '#/components/parameters/RestaurantId'
+      - $ref: '#/components/parameters/CategoryId'
+    post:
+      tags: [Foods]
+      summary: Sukurti patiekalą
+      operationId: createFood
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FoodRequest' }
+            example:
+              name: Quattro Formaggi
+              description: Four cheese pizza.
+              price: 11.0
+      responses:
+        '201':
+          description: Patiekalas sukurtas
+          headers:
+            Location:
+              description: Sukurto patiekalo adresas
+              schema: { type: string, example: /api/restaurants/1/categories/1/foods/14 }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FoodDto' }
+              example:
+                id: 14
+                name: Quattro Formaggi
+                description: Four cheese pizza.
+                price: 11.0
+                imageUrl: null
+                categoryId: 1
+                restaurantId: 1
+                averageRating: 0.0
+                reviewCount: 0
+                hasReviewed: false
+                _links:
+                  - { rel: self, href: /api/restaurants/1/categories/1/foods/14, method: GET }
+                  - { rel: menu, href: /api/restaurants/1/menu, method: GET }
+                  - { rel: reviews, href: /api/restaurants/1/categories/1/foods/14/reviews, method: GET }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/restaurants/{restaurantId}/categories/{categoryId}/foods/{foodId}:
+    parameters:
+      - $ref: '#/components/parameters/RestaurantId'
+      - $ref: '#/components/parameters/CategoryId'
+      - $ref: '#/components/parameters/FoodId'
+    get:
+      tags: [Foods]
+      summary: Gauti patiekalą
+      description: Prisijungusiam naudotojui `hasReviewed` rodo, ar jis šį patiekalą jau įvertino.
+      operationId: getFood
+      security:
+        - {}
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Patiekalas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FoodDto' }
+              example:
+                id: 1
+                name: Margherita Pizza
+                description: Tomato sauce, fresh mozzarella and basil on a thin crispy crust.
+                price: 8.5
+                imageUrl: https://picsum.photos/seed/margherita/600/400
+                categoryId: 1
+                restaurantId: 1
+                averageRating: 4.5
+                reviewCount: 2
+                hasReviewed: false
+                _links:
+                  - { rel: self, href: /api/restaurants/1/categories/1/foods/1, method: GET }
+                  - { rel: menu, href: /api/restaurants/1/menu, method: GET }
+                  - { rel: reviews, href: /api/restaurants/1/categories/1/foods/1/reviews, method: GET }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Foods]
+      summary: Atnaujinti patiekalą
+      operationId: updateFood
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FoodRequest' }
+            example:
+              name: Quattro Formaggi
+              description: Four cheese pizza, wood-fired.
+              price: 11.5
+      responses:
+        '200':
+          description: Patiekalas atnaujintas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FoodDto' }
+              example:
+                id: 14
+                name: Quattro Formaggi
+                description: Four cheese pizza, wood-fired.
+                price: 11.5
+                imageUrl: null
+                categoryId: 1
+                restaurantId: 1
+                averageRating: 0.0
+                reviewCount: 0
+                hasReviewed: false
+                _links:
+                  - { rel: self, href: /api/restaurants/1/categories/1/foods/14, method: GET }
+                  - { rel: menu, href: /api/restaurants/1/menu, method: GET }
+                  - { rel: reviews, href: /api/restaurants/1/categories/1/foods/14/reviews, method: GET }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Foods]
+      summary: Ištrinti patiekalą
+      description: Kartu ištrinami atsiliepimai ir nuotrauka.
+      operationId: deleteFood
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Ištrinta
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/restaurants/{restaurantId}/categories/{categoryId}/foods/{foodId}/image:
+    parameters:
+      - $ref: '#/components/parameters/RestaurantId'
+      - $ref: '#/components/parameters/CategoryId'
+      - $ref: '#/components/parameters/FoodId'
+    post:
+      tags: [Foods]
+      summary: Įkelti patiekalo nuotrauką
+      description: Leidžiami formatai jpg, jpeg, png, webp, gif, iki 5 MB.
+      operationId: uploadFoodImage
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/ImageUpload' }
+      responses:
+        '200':
+          description: Nuotrauka įkelta
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FoodDto' }
+              example:
+                id: 1
+                name: Margherita Pizza
+                description: Tomato sauce, fresh mozzarella and basil on a thin crispy crust.
+                price: 8.5
+                imageUrl: /uploads/9a8b7c6d5e4f4a3b2c1d0e9f8a7b6c5d.jpg
+                categoryId: 1
+                restaurantId: 1
+                averageRating: 4.5
+                reviewCount: 2
+                hasReviewed: false
+                _links:
+                  - { rel: self, href: /api/restaurants/1/categories/1/foods/1, method: GET }
+                  - { rel: menu, href: /api/restaurants/1/menu, method: GET }
+                  - { rel: reviews, href: /api/restaurants/1/categories/1/foods/1/reviews, method: GET }
+        '400':
+          description: Tuščias failas, didesnis nei 5 MB, netinkamas formatas arba trūksta CSRF rakto
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+              example:
+                status: 400
+                title: File is larger than 5 MB.
+                detail: File is larger than 5 MB.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/restaurants/{restaurantId}/categories/{categoryId}/foods/{foodId}/reviews:
+    parameters:
+      - $ref: '#/components/parameters/RestaurantId'
+      - $ref: '#/components/parameters/CategoryId'
+      - $ref: '#/components/parameters/FoodId'
+    get:
+      tags: [Reviews]
+      summary: Patiekalo atsiliepimai
+      description: Naujausi pirmiau.
+      operationId: listReviews
+      security:
+        - {}
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Atsiliepimų puslapis
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReviewPage' }
+              example:
+                items:
+                  - id: 2
+                    rating: 4
+                    comment: Very tasty, could use a bit more basil.
+                    createdAt: '2026-09-06T19:30:00Z'
+                    foodId: 1
+                    userId: 4
+                    username: maria
+                    _links:
+                      - { rel: reviews, href: /api/restaurants/1/categories/1/foods/1/reviews, method: GET }
+                      - { rel: food, href: /api/restaurants/1/categories/1/foods/1, method: GET }
+                page: 1
+                pageSize: 20
+                totalItems: 2
+                totalPages: 1
+                _links:
+                  - { rel: first, href: '/api/restaurants/1/categories/1/foods/1/reviews?page=1&pageSize=20', method: GET }
+                  - { rel: self, href: '/api/restaurants/1/categories/1/foods/1/reviews?page=1&pageSize=20', method: GET }
+                  - { rel: last, href: '/api/restaurants/1/categories/1/foods/1/reviews?page=1&pageSize=20', method: GET }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Reviews]
+      summary: Parašyti atsiliepimą
+      description: Vienas naudotojas gali įvertinti vieną patiekalą tik vieną kartą.
+      operationId: createReview
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewRequest' }
+            example:
+              rating: 5
+              comment: Best pizza in town.
+      responses:
+        '201':
+          description: Atsiliepimas sukurtas
+          headers:
+            Location:
+              description: Patiekalo atsiliepimų sąrašo adresas
+              schema: { type: string, example: /api/restaurants/1/categories/1/foods/1/reviews }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReviewDto' }
+              example:
+                id: 11
+                rating: 5
+                comment: Best pizza in town.
+                createdAt: '2026-12-19T13:20:00Z'
+                foodId: 1
+                userId: 5
+                username: petras
+                _links:
+                  - { rel: reviews, href: /api/restaurants/1/categories/1/foods/1/reviews, method: GET }
+                  - { rel: food, href: /api/restaurants/1/categories/1/foods/1, method: GET }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Naudotojas šį patiekalą jau įvertino
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+              example:
+                status: 409
+                title: You have already reviewed this food.
+                detail: You have already reviewed this food.
+
+  /api/restaurants/{restaurantId}/categories/{categoryId}/foods/{foodId}/reviews/{reviewId}:
+    parameters:
+      - $ref: '#/components/parameters/RestaurantId'
+      - $ref: '#/components/parameters/CategoryId'
+      - $ref: '#/components/parameters/FoodId'
+      - $ref: '#/components/parameters/ReviewId'
+    delete:
+      tags: [Reviews]
+      summary: Ištrinti atsiliepimą
+      description: Gali atsiliepimo autorius arba administratorius.
+      operationId: deleteReview
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Ištrinta
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/users:
+    get:
+      tags: [Users]
+      summary: Visų naudotojų sąrašas
+      description: Tik administratoriui.
+      operationId: listUsers
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Naudotojai
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/UserDto' }
+              example:
+                - { id: 1, username: admin, email: admin@g.com, role: Admin, createdAt: '2026-09-01T10:00:00Z' }
+                - { id: 2, username: anna, email: anna@g.com, role: User, createdAt: '2026-09-01T10:05:00Z' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    delete:
+      tags: [Users]
+      summary: Ištrinti naudotoją
+      description: Tik administratoriui. Kartu ištrinami naudotojo restoranai, atsiliepimai ir raktai.
+      operationId: deleteUser
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Ištrinta
+        '400':
+          description: Administratorius bandė ištrinti savo paskyrą arba trūksta CSRF rakto
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+              example:
+                status: 400
+                title: Administrators cannot delete their own account.
+                detail: Administrators cannot delete their own account.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: restaurant_access
+      description: JWT prieigos raktas, nustatomas prisijungimo metu
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Alternatyva slapukui ne naršyklės klientams (CSRF raktas nereikalingas)
+    csrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-TOKEN
+      description: Raktas iš `GET /api/auth/csrf`. Reikalingas ne „saugioms“ užklausoms, kai naudojami slapukai. Kartu siunčiamas slapukas `restaurant_csrf`.
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    Search:
+      name: search
+      in: query
+      description: Paieška pagal pavadinimą arba adresą
+      schema: { type: string, maxLength: 100 }
+    Sort:
+      name: sort
+      in: query
+      schema: { type: string, enum: [name, nameDesc, newest], default: name }
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer }
+    RestaurantId:
+      name: restaurantId
+      in: path
+      required: true
+      schema: { type: integer }
+    CategoryId:
+      name: categoryId
+      in: path
+      required: true
+      schema: { type: integer }
+    FoodId:
+      name: foodId
+      in: path
+      required: true
+      schema: { type: integer }
+    ReviewId:
+      name: reviewId
+      in: path
+      required: true
+      schema: { type: integer }
+
+  responses:
+    BadRequest:
+      description: Neteisingi duomenys arba trūksta / neteisingas CSRF raktas
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ValidationProblem' }
+          examples:
+            validation:
+              summary: Modelio validacijos klaida
+              value:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.1
+                title: One or more validation errors occurred.
+                status: 400
+                errors:
+                  Name: [The Name field is required.]
+            csrf:
+              summary: Trūksta CSRF rakto
+              value:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.1
+                title: Invalid or missing CSRF token.
+                status: 400
+    Unauthorized:
+      description: Neprisijungta arba raktas nebegalioja
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+          example:
+            status: 401
+            title: Authentication required.
+            detail: Authentication required.
+    Forbidden:
+      description: Trūksta teisių atlikti veiksmą
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+          example:
+            status: 403
+            title: You do not have permission to perform this action.
+            detail: You do not have permission to perform this action.
+    NotFound:
+      description: |
+        Resursas nerastas arba neprieinamas (pvz., nepatvirtintas restoranas pašaliniam
+        naudotojui) arba nesutampa tėvinis resursas kelyje
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+          example:
+            status: 404
+            title: Restaurant not found.
+            detail: Restaurant not found.
+
+  schemas:
+    ApiError:
+      type: object
+      required: [status, title, detail]
+      properties:
+        status: { type: integer }
+        title: { type: string }
+        detail: { type: string }
+    ValidationProblem:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
+    ResourceLink:
+      type: object
+      required: [rel, href, method]
+      properties:
+        rel: { type: string, example: self }
+        href: { type: string, example: /api/restaurants/1 }
+        method: { type: string, example: GET }
+    Links:
+      type: array
+      items: { $ref: '#/components/schemas/ResourceLink' }
+    PagedBase:
+      type: object
+      required: [page, pageSize, totalItems, totalPages, _links]
+      properties:
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalItems: { type: integer }
+        totalPages: { type: integer }
+        _links: { $ref: '#/components/schemas/Links' }
+    CsrfTokenResponse:
+      type: object
+      required: [requestToken]
+      properties:
+        requestToken: { type: string }
+    RegisterRequest:
+      type: object
+      required: [username, email, password]
+      properties:
+        username: { type: string, minLength: 3, maxLength: 50 }
+        email: { type: string, format: email, maxLength: 255 }
+        password: { type: string, minLength: 8, maxLength: 100 }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string }
+        password: { type: string }
+    UserDto:
+      type: object
+      required: [id, username, email, role, createdAt]
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [User, Admin] }
+        createdAt: { type: string, format: date-time }
+    RestaurantRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 100 }
+        description: { type: string, maxLength: 2000 }
+        address: { type: string, maxLength: 200, nullable: true }
+    RestaurantDto:
+      type: object
+      required: [id, name, description, isApproved, ownerId, createdAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string }
+        address: { type: string, nullable: true }
+        imageUrl: { type: string, nullable: true }
+        isApproved: { type: boolean }
+        ownerId: { type: integer }
+        createdAt: { type: string, format: date-time }
+        _links: { $ref: '#/components/schemas/Links' }
+    RestaurantPage:
+      allOf:
+        - $ref: '#/components/schemas/PagedBase'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/RestaurantDto' }
+    CategoryRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 100 }
+    CategoryDto:
+      type: object
+      required: [id, name, restaurantId]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        restaurantId: { type: integer }
+        _links: { $ref: '#/components/schemas/Links' }
+    FoodRequest:
+      type: object
+      required: [name, price]
+      properties:
+        name: { type: string, maxLength: 100 }
+        description: { type: string, maxLength: 2000 }
+        price: { type: number, format: decimal, minimum: 0, maximum: 100000 }
+    FoodDto:
+      type: object
+      required: [id, name, description, price, categoryId, restaurantId, averageRating, reviewCount]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string }
+        price: { type: number, format: decimal }
+        imageUrl: { type: string, nullable: true }
+        categoryId: { type: integer }
+        restaurantId: { type: integer }
+        averageRating: { type: number, format: double }
+        reviewCount: { type: integer }
+        hasReviewed: { type: boolean }
+        _links: { $ref: '#/components/schemas/Links' }
+    MenuCategoryDto:
+      type: object
+      required: [id, name, restaurantId, foods]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        restaurantId: { type: integer }
+        foods:
+          type: array
+          items: { $ref: '#/components/schemas/FoodDto' }
+        _links: { $ref: '#/components/schemas/Links' }
+    MenuPage:
+      allOf:
+        - $ref: '#/components/schemas/PagedBase'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/MenuCategoryDto' }
+    ReviewRequest:
+      type: object
+      required: [rating]
+      properties:
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, maxLength: 2000 }
+    ReviewDto:
+      type: object
+      required: [id, rating, comment, createdAt, foodId, userId, username]
+      properties:
+        id: { type: integer }
+        rating: { type: integer }
+        comment: { type: string }
+        createdAt: { type: string, format: date-time }
+        foodId: { type: integer }
+        userId: { type: integer }
+        username: { type: string }
+        _links: { $ref: '#/components/schemas/Links' }
+    ReviewPage:
+      allOf:
+        - $ref: '#/components/schemas/PagedBase'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/ReviewDto' }
+    ImageUpload:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: string
+          format: binary
+          description: jpg, jpeg, png, webp arba gif, iki 5 MB
