@@ -1,67 +1,132 @@
-# Restaurant API
+# Galutinė projekto ataskaita: Restoranų katalogas
 
-REST API for restaurant listings, menus, food, reviews and user accounts. The API is an ASP.NET Core application backed by PostgreSQL.
+Restoranų, jų meniu, patiekalų ir atsiliepimų valdymo sistema. Sudaro ASP.NET Core REST API (PostgreSQL) ir React vieno puslapio klientas.
 
-## Run locally (Windows / PowerShell)
+## Turinys
 
-Requirements: .NET 10 SDK and PostgreSQL.
+1. [Sprendžiamo uždavinio aprašymas](#1-sprendžiamo-uždavinio-aprašymas)
+2. [Sistemos architektūra](#2-sistemos-architektūra)
+3. [Naudotojo sąsajos projektas](#3-naudotojo-sąsajos-projektas)
+4. [Išvados](#5-išvados)
 
-1. Create the `restaurants` database and load the sample dataset. The dump recreates its tables, so only run this against the demo database:
+---
 
-   ```powershell
-   createdb -U postgres restaurants
-   psql -v ON_ERROR_STOP=1 -U postgres -d restaurants -f "DB dump\db dump.txt"
-   ```
+## 1. Sprendžiamo uždavinio aprašymas
 
-   If the database already exists, omit `createdb`. The sample data contains three approved restaurants, one pending restaurant, menus, foods, reviews and demo accounts.
+### 1.1. Sistemos paskirtis
 
-2. Create local API configuration and set the PostgreSQL password in `API\appsettings.json`:
+Žmonės nori greitai rasti restoraną, peržiūrėti jo meniu ir sužinoti, kaip kiti vertina konkretų patiekalą. Restoranų savininkai nori patys skelbti ir atnaujinti savo meniu. Sistema šias dvi puses sujungia vienoje vietoje:
 
-   ```powershell
-   Copy-Item API\appsettings.example.json API\appsettings.json
-   ```
+- lankytojai naršo patvirtintus restoranus, filtruoja meniu pagal kainą ir vertinimus, skaito atsiliepimus apie **kiekvieną patiekalą** (ne tik apie restoraną);
+- registruoti naudotojai rašo patiekalų atsiliepimus ir kuria savo restoranus;
+- administratorius tvirtina naujus restoranus ir šalina netinkamą turinį bei naudotojus, todėl viešas katalogas išlieka patikimas.
 
-   The example JWT key and database password are development placeholders; replace them locally. `API\appsettings.json` is ignored by Git.
+### 1.2. Naudotojų rolės
 
-3. Start the API:
+| Rolė                       | Aprašymas                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------------ |
+| Svečias                    | Neprisijungęs lankytojas. Gali tik skaityti viešą turinį.                                        |
+| Naudotojas (`User`)        | Prisiregistravęs naudotojas. Gali rašyti atsiliepimus ir kurti restoranus.                       |
+| Savininkas                 | Naudotojas, kuris yra restorano `OwnerId`. Tai ne atskira rolė, o teisė valdyti savo restoranus. |
+| Administratorius (`Admin`) | Valdo visus restoranus, atsiliepimus ir naudotojus, tvirtina restoranus.                         |
 
-   ```powershell
-   dotnet run --project API\RestaurantApi.csproj
-   ```
+### 1.3. Funkciniai reikalavimai
 
-   The launch profile listens on `http://localhost:5298` and opens Swagger UI. Demo logins: `admin@g.com` / `admin` (Admin), `anna@g.com` / `anna` and `john@g.com` / `john` (restaurant owners), `maria@g.com` / `maria` (User). These intentionally simple credentials are for local demos only.
+**Autentifikacija ir paskyra**
 
-## API documentation and responses
+| Nr. | Reikalavimas                                                                                                                              | Kas gali             |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| F1  | Registruotis nurodant naudotojo vardą (3–50 simbolių), el. paštą ir slaptažodį (8–100 simbolių). El. paštas ir vardas turi būti unikalūs. | Svečias              |
+| F2  | Prisijungti ir atsijungti. Sesija atnaujinama automatiškai (trumpai galiojantis prieigos raktas + atnaujinimo raktas).                    | Svečias / Naudotojas |
+| F3  | Registracijos metu priimti naudojimo sąlygas.                                                                                             | Svečias              |
 
-- Swagger UI: <http://localhost:5298/swagger>
-- OpenAPI JSON: <http://localhost:5298/swagger/v1/swagger.json>
-- ASP.NET Core OpenAPI JSON: <http://localhost:5298/openapi/v1.json>
+**Restoranai**
 
-OpenAPI lists all 27 controller operations, request/response schemas and documented success/error codes. Responses use JSON (`application/json`); model validation errors use `application/problem+json`.
+| Nr. | Reikalavimas                                                                                                                   | Kas gali                     |
+| --- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
+| F4  | Peržiūrėti patvirtintų restoranų sąrašą su puslapiavimu, paieška pagal pavadinimą ar adresą ir rikiavimu (A–Z, Z–A, naujausi). | Visi                         |
+| F5  | Peržiūrėti restorano puslapį (aprašymas, adresas, nuotrauka). Nepatvirtintą restoraną mato tik savininkas ir administratorius. | Visi (su apribojimu)         |
+| F6  | Sukurti restoraną. Naujas restoranas laukia administratoriaus patvirtinimo (administratoriaus sukurtas patvirtinamas iškart).  | Naudotojas                   |
+| F7  | Redaguoti restoraną, įkelti nuotrauką, ištrinti restoraną kartu su meniu ir atsiliepimais.                                     | Savininkas, administratorius |
+| F8  | Peržiūrėti savo restoranų sąrašą.                                                                                              | Naudotojas                   |
+| F9  | Peržiūrėti nepatvirtintų restoranų sąrašą, patvirtinti arba atmesti (ištrinti) restoraną.                                      | Administratorius             |
 
-- Domain collection endpoints support `page` (default `1`) and `pageSize` (default `20`, maximum `100`). Restaurant lists also accept `search` and `sort` (`name`, `nameDesc` or `newest`); the existing `status=pending` filter is preserved in pagination links.
-- Nested food and review resources use a consistent scope: `/api/restaurants/{restaurantId}/categories/{categoryId}/foods/{foodId}/reviews`. Every supplied parent ID is checked against its child; a mismatched path returns `404`.
-- Paginated responses contain `items`, `page`, `pageSize`, `totalItems`, `totalPages` and `_links` (`first`, `prev`, `self`, `next`, `last` where applicable). Restaurant, category, food and review representations also include `_links` to themselves and related resources.
-- Resource create operations return `201 Created` with a `Location` header; account registration returns `201 Created` with the created user profile and sets authentication cookies.
-- Successful updates and reads return `200 OK`.
-- Deletes and logout return `204 No Content`.
-- Invalid model payloads return `400 Bad Request`; missing or inaccessible resources return `404 Not Found`.
-- Authentication/authorization failures return `401` / `403`; duplicate resources return `409 Conflict`.
+**Meniu ir patiekalai**
 
-## Browser authentication
+| Nr. | Reikalavimas                                                                                                                            | Kas gali                     |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| F10 | Peržiūrėti restorano meniu, sugrupuotą pagal kategorijas, su puslapiavimu.                                                              | Visi                         |
+| F11 | Filtruoti meniu pagal didžiausią kainą ir „tik įvertinti patiekalai“.                                                                   | Visi                         |
+| F12 | Kurti, pervadinti ir trinti meniu kategorijas.                                                                                          | Savininkas, administratorius |
+| F13 | Kurti, redaguoti ir trinti patiekalus (pavadinimas, aprašymas, kaina 0–100000) ir įkelti jų nuotraukas (jpg, png, webp, gif, iki 5 MB). | Savininkas, administratorius |
+| F14 | Matyti patiekalo vidutinį įvertinimą ir atsiliepimų skaičių.                                                                            | Visi                         |
 
-Login, registration and refresh set the short-lived access JWT and rotating refresh token as `HttpOnly`, `SameSite=Strict` cookies; neither token is returned in JSON or stored in browser `localStorage`. The API reads the access JWT cookie for authorization and retains bearer-header support for non-browser clients.
+**Atsiliepimai**
 
-For CSRF protection, cookie-authenticated clients fetch `GET /api/auth/csrf` and send its `requestToken` in the `X-CSRF-TOKEN` header on every `POST`, `PUT`, `PATCH` and `DELETE` request. The API validates that request token together with its separate `HttpOnly` antiforgery cookie. The frontend automatically handles the token, includes cookies with API requests, and stores only the user profile in local storage. API clients authenticating with an explicit `Authorization: Bearer` header can omit the CSRF token. Cookies use `Secure` outside Development.
+| Nr. | Reikalavimas                                                                                                                               | Kas gali                   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| F15 | Peržiūrėti patiekalo atsiliepimus (naujausi pirmiau, su puslapiavimu).                                                                     | Visi                       |
+| F16 | Parašyti atsiliepimą: įvertinimas 1–5 ir komentaras (iki 2000 simbolių). Vienas naudotojas gali įvertinti vieną patiekalą tik vieną kartą. | Naudotojas                 |
+| F17 | Ištrinti atsiliepimą.                                                                                                                      | Autorius, administratorius |
 
-## Fast API demonstration
+**Administravimas**
 
-The sample [`DB dump/db dump.txt`](./DB%20dump/db%20dump.txt) contains 5 restaurants, 9 categories, 13 foods and 10 reviews, with meaningful data linked through the hierarchy.
+| Nr. | Reikalavimas                                                                                   | Kas gali         |
+| --- | ---------------------------------------------------------------------------------------------- | ---------------- |
+| F18 | Peržiūrėti visų naudotojų sąrašą.                                                              | Administratorius |
+| F19 | Ištrinti naudotoją kartu su jo turiniu. Administratorius negali ištrinti savo paties paskyros. | Administratorius |
 
-Import [`Postman/RestaurantApi.postman_collection.json`](./Postman/RestaurantApi.postman_collection.json) into Postman and run the collection sequentially with its cookie jar enabled against the sample database. It fetches CSRF tokens, exercises all 27 API operations using authentication cookies, and checks response status and JSON media types, including mismatched-parent and missing-resource (`404`) cases and an invalid-payload (`400`) case. It creates uniquely named demo resources and removes them at the end.
+## 2. Sistemos architektūra
 
-Set the collection variables `baseUrl`, `adminEmail` and `adminPassword` if your local values differ (defaults: `admin@g.com` / `admin`). For the two image-upload requests, select [`Postman/demo.png`](./Postman/demo.png) as the `file` form-data source if Postman did not retain the file path after import. Run the collection against the sample database and its seeded admin account.
+### 2.1. Naudojamos technologijos
 
-## Git
+| Sluoksnis    | Technologija           |
+| ------------ | ---------------------- |
+| Klientas     | React 19               |
+| Serveris     | ASP.NET Core (.NET 10) |
+| Duomenų bazė | PostgreSQL (Npgsql)    |
 
-The root `.gitignore` excludes local configuration, uploads, build output and frontend dependencies. Commit project source, the sample database dump, documentation and the Postman collection; do not commit `API\appsettings.json` or frontend `.env` files.
+### 2.2. Diegimo (deployment) diagrama
+
+![alt text](assets/image.png)
+
+## 3. Naudotojo sąsajos projektas
+
+### 3.1. Pagrindinis puslapis (`/`)
+
+![alt text](assets/1-home-desktop.svg)
+
+![alt text](assets/image-1.png)
+
+### 3.2. Restorano puslapis (`/restaurants/:id`)
+
+![alt text](assets/2-restaurant-menu-desktop.svg)
+
+![alt text](assets/image-2.png)
+
+### 3.3. Patiekalo puslapis su atsiliepimais (`/restaurants/:rid/categories/:cid/foods/:fid`)
+
+![alt text](assets/3-food-detail-desktop.svg)
+
+![alt text](assets/image-3.png)
+
+## 4. Išvados
+
+**Pasiekti rezultatai**
+
+- Sukurta veikianti dviejų dalių sistema: REST API su 27 operacijomis ir React klientas, apimantys visus 1.3 skyriuje išvardytus funkcinius reikalavimus (F1–F19).
+- Atskirtos atsakomybės: valdikliai, paslaugos ir saugyklos. Teisių taisyklės (`Access`) sutelktos vienoje vietoje, todėl jos vienodai taikomos visiems resursams.
+- Autentifikacija atlikta saugiau nei įprastas „JWT `localStorage`“ sprendimas: raktai tik `HttpOnly` slapukuose, įdiegta CSRF apsauga ir atnaujinimo raktų rotacija su pakartotinio panaudojimo aptikimu.
+- API nuoseklus: vienodas klaidų formatas, vieningas puslapiavimas, HATEOAS tipo `_links`, užklausų keliuose tikrinama visa tėvinių resursų grandinė (neteisinga kombinacija grąžina `404`).
+- Sąsaja pritaikyta mobiliesiems ir suprojektuota iš anksto parengtų wireframe.
+- API galima greitai patikrinti Postman kolekcija (visos 27 operacijos, klaidų atvejai, savaime išsivalo sukurtus duomenis).
+
+**Žinomi apribojimai ir galimi patobulinimai**
+
+- Duomenų bazė kuriama per `EnsureCreated`, migracijų nėra, todėl schemos keitimas paleistoje sistemoje reikalautų rankinio darbo.
+- Nuotraukos saugomos serverio failų sistemoje. Naudojant kelis serverio egzempliorius, reikėtų bendros saugyklos (pvz., objektų saugyklos).
+- Automatiniai testai aprėpia tik API per Postman ir klientinę puslapiavimo logiką. Verslo logikos vienetinių testų ir kliento komponentų testų nėra.
+- Nėra apribojimo prisijungimo bandymų skaičiui (rate limiting).
+- Atsiliepimai neredaguojami (galima tik ištrinti ir parašyti iš naujo).
+- Nėra el. pašto patvirtinimo ir slaptažodžio atkūrimo.
+- Numatyti pavyzdiniai administratoriaus prisijungimo duomenys (`admin@g.com` / `admin`) tinka tik demonstracijai ir gamyboje turi būti pakeisti per konfigūraciją (`Seed:*`, `Jwt:Key`).
